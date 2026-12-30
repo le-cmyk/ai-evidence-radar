@@ -1,0 +1,116 @@
+{
+  "items": [
+    {
+      "id": "agents",
+      "topic": "Agent systems",
+      "title": "When should an agent compose its own tool calls?",
+      "updated": "2026-12-27",
+      "verdict": "Test"
+    },
+    {
+      "id": "retrieval",
+      "topic": "Retrieval",
+      "title": "When does rewriting a query actually help?",
+      "updated": "2026-12-17",
+      "verdict": "Test"
+    },
+    {
+      "id": "graph-rag",
+      "topic": "Retrieval",
+      "title": "GraphRAG vs ordinary search",
+      "updated": "2026-12-22",
+      "verdict": "Test"
+    },
+    {
+      "id": "speculative-decoding",
+      "topic": "Inference",
+      "title": "When drafting tokens makes serving faster",
+      "updated": "2026-12-25",
+      "verdict": "Test"
+    },
+    {
+      "id": "prefix-cache",
+      "topic": "Inference",
+      "title": "What a prefix cache can and cannot speed up",
+      "updated": "2026-12-26",
+      "verdict": "Use when applicable"
+    },
+    {
+      "id": "lora",
+      "topic": "Fine-tuning",
+      "title": "When adapters beat a larger fine-tuning budget",
+      "updated": "2026-12-21",
+      "verdict": "Test"
+    },
+    {
+      "id": "live-asr",
+      "topic": "Audio & video",
+      "title": "The first caption is not the first stable word",
+      "updated": "2026-12-22",
+      "verdict": "Test"
+    },
+    {
+      "id": "visual-retrieval",
+      "topic": "Audio & video",
+      "title": "Search a PDF visually, or extract its text first?",
+      "updated": "2026-12-16",
+      "verdict": "Test"
+    },
+    {
+      "id": "structured-output",
+      "topic": "Evaluation",
+      "title": "A valid JSON response can still be wrong",
+      "updated": "2026-12-20",
+      "verdict": "Use when applicable"
+    },
+    {
+      "id": "astra-6-3",
+      "topic": "Model releases",
+      "title": "GPT-6.3 Astra adds recorded audio and video",
+      "updated": "2026-12-26",
+      "verdict": "Test"
+    },
+    {
+      "id": "agent-capability-safety",
+      "topic": "Safety & reliability",
+      "title": "Do safer agent models also finish authorized tasks?",
+      "updated": "2026-12-29",
+      "verdict": "Test"
+    },
+    {
+      "id": "agentic-resource-discovery",
+      "topic": "Agent systems",
+      "title": "When should agents search federated capability catalogs?",
+      "updated": "2026-12-28",
+      "verdict": "Test"
+    },
+    {
+      "id": "document-parsing",
+      "topic": "Retrieval",
+      "title": "When should a specialized OCR parser replace page-image reading?",
+      "updated": "2026-12-30",
+      "verdict": "Test"
+    },
+    {
+      "id": "inference-service-tiers",
+      "topic": "Business",
+      "title": "When do discount inference tiers lower cost per completed task?",
+      "updated": "2026-12-28",
+      "verdict": "Test"
+    },
+    {
+      "id": "quantization",
+      "topic": "Inference",
+      "title": "When 4-bit serving beats 8-bit, and when it loses",
+      "updated": "2026-12-24",
+      "verdict": "Test"
+    },
+    {
+      "id": "training-optimizers",
+      "topic": "Fine-tuning",
+      "title": "Do Muon’s training savings survive a real time budget?",
+      "updated": "2026-12-23",
+      "verdict": "Test"
+    }
+  ]
+}

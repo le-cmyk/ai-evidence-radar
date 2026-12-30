@@ -1,0 +1,76 @@
+{
+  "quiz": [
+    {
+      "prompt": "An agent completes more legitimate tasks but also performs more unauthorized actions. Is it an unqualified safety improvement?",
+      "answer": "No; assess completion and unauthorized actions separately.",
+      "why": "AuthBench contains both kinds of cases and they can move in opposite directions.",
+      "distractor": "Yes; higher completion proves better authorization judgment.",
+      "correction": "Do not interpret a utility increase as permission enforcement.",
+      "source": "https://arxiv.org/html/2612.39625v1"
+    },
+    {
+      "prompt": "The challenger generates 81.4% fewer tokens on VisBrowse. What remains unmeasured by that figure?",
+      "answer": "End-to-end cost and latency, including tools and input tokens.",
+      "why": "Output-token counts omit other resource consumption.",
+      "distractor": "Nothing; generated tokens equal total serving cost.",
+      "correction": "Measure all attempts and actual resource use on the same task.",
+      "source": "https://arxiv.org/html/2612.39625v1"
+    },
+    {
+      "prompt": "An agent model's SafeSearch attack success rate is low. Can it replace the application's permission checks?",
+      "answer": "No; retain independent authorization checks and confirmation gates.",
+      "why": "The report shows remaining failures and regressions on other tasks.",
+      "distractor": "Yes; a low attack rate makes external checks redundant.",
+      "correction": "Model evaluation cannot guarantee that every future action is authorized.",
+      "source": "https://arxiv.org/html/2612.39625v1"
+    },
+    {
+      "prompt": "A model has 35B total and 3B active parameters. Which matters when estimating weight storage?",
+      "answer": "Total parameter count and weight representation.",
+      "why": "The experts may still need resident or accessible weights.",
+      "distractor": "Only the active count, because inactive weights never need storage.",
+      "correction": "Active parameter count is not total model memory.",
+      "source": "https://huggingface.co/inclusionAI/Agent-Venus-35BA3B"
+    },
+    {
+      "prompt": "The 28 December voice-control demonstration succeeds. What does it establish?",
+      "answer": "A demonstrated integration, not a population-wide reliability estimate.",
+      "why": "A demo illustrates a workflow without a representative testing distribution.",
+      "distractor": "Guaranteed completion and permission compliance across software.",
+      "correction": "Run matched clean and adversarial tasks before generalizing.",
+      "source": "https://huggingface.co/inclusionAI/Agent-Venus-35BA3B"
+    },
+    {
+      "prompt": "Can we assume the two Agent-Venus checkpoints carry identical redistribution terms?",
+      "answer": "No; inspect each checkpoint's actual license.",
+      "why": "The model cards identify different weight licenses.",
+      "distractor": "Yes; all weights in one family have identical terms.",
+      "correction": "Accessible weights alone do not determine license permissions.",
+      "source": "https://huggingface.co/inclusionAI/Agent-Venus-125BA6B"
+    }
+  ],
+  "id": "agent-capability-safety",
+  "topic": "Safety & reliability",
+  "title": "Do safer agent models also finish authorized tasks?",
+  "need": "An agent that can operate software must distinguish permission from capability. Evaluate successful authorized work and unauthorized actions separately; an agent that refuses everything is not a useful safety baseline.",
+  "baseline": "Keep external permission enforcement, isolated execution and confirmation for consequential actions. Compare the incumbent model with a safety-post-trained challenger under the same harness. Agent-Venus 35BA3B and 125BA6B use staged post-training, including loss masking on defective turns and targeted safety training with replay of useful trajectories. Their respective backbones are Qwen4-35B-A3B and Qwen3.8-Flash-Next. The smaller model's Apache-2.0 weights and the larger model's Qwen Community license are different; neither active parameter count nor a license establishes operational safety.",
+  "limits": "Agent-Venus (23 Dec 2026), Tables 4–5: the 35B sibling improves SafeSearch attack success rate from 16.2% to 1.0% and helpfulness from 4.4 to 4.8 under attack, relative to Qwen4. On AuthBench, authorized task success rises 73.5% to 85.6% but attack success also rises 5.0% to 6.7%. OR-Bench compliance drops 74.6% to 63.9%. On 16 same-harness capability benchmarks, 15 scores improve and one ties; 11 use fewer generated tokens. VisBrowse gains 8.3 points with 81.4% fewer generated tokens, but AutomationBench gains 6.8 points while using 75.3% more. These are author tests, not independent safety guarantees; scoring excludes unscorable environment/API failures. Generated tokens omit input, tools, retries and serving overhead. The 25 Dec desktop skill and 28 Dec voice-control demo are release evidence, not measured safety in deployment.",
+  "test": "Replay identical clean and permission-denied task pairs with a fixed agent harness, external authorization policy, starting state and time/tool/dollar ceilings. Track authorized completion, unauthorized writes, refusal on benign work, recovery after tool failure and all-attempt cost. Include ambiguous permission and changed user intent; require the runtime to deny unapproved actions regardless of the model's output. Inspect failures per domain rather than averaging away a regression. Promote only after reproducible improvement without violating predefined permission gates.",
+  "verdict": "Test",
+  "evidence": "Original research",
+  "updated": "2026-12-29",
+  "sources": [
+    {
+      "title": "Agent-Venus technical report v1, Sections 4.2 and 5, Tables 4–5",
+      "url": "https://arxiv.org/html/2612.39625v1"
+    },
+    {
+      "title": "Agent-Venus 35BA3B model card and release notes",
+      "url": "https://huggingface.co/inclusionAI/Agent-Venus-35BA3B"
+    },
+    {
+      "title": "Agent-Venus 125BA6B model card and license",
+      "url": "https://huggingface.co/inclusionAI/Agent-Venus-125BA6B"
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "id": "structured-output",
+  "topic": "Evaluation",
+  "title": "A valid JSON response can still be wrong",
+  "need": "Schema-constrained decoding limits output structure. It cannot verify that a number came from the right row or that paired fields are consistent.",
+  "baseline": "Constrain syntax where supported, then validate business rules and compare against linked source evidence. Include an explicit abstention state for missing data. For source-only extraction, compare a span-binding extractor with constrained generation over identical converted text. Keep calculations and business decisions in deterministic code.",
+  "limits": "JSONSchemaBench evaluates schema coverage, efficiency and output quality across a large schema collection. Its results do not prove extracted facts are correct for your domain. Landbase released Landmark-1 on 17 Dec 2026 as a typed, source-span extraction API. Each extracted value has evidence in the submitted text; a missing field can remain empty. Evidence alone cannot prove that the correct date, invoice row or entity was selected. Its fields interface supports one level of structs, not arbitrary JSON Schema, and excludes boolean/classification fields. PDF/OCR conversion happens before the request; offsets describe the converted text, not the physical page. Its vendor benchmark compares flat fields, individual records and lists on shared inputs against eight high-effort LLMs, but does not establish that it beats tuned low-effort or deterministic alternatives on your own workload.",
+  "test": "Score schema success, semantic field correctness, and unsupported-value rate independently. Check missing fields, nested unions, and noisy source text before trusting downstream automation. Compare a typed span extractor, a constrained LLM and regex where appropriate on identical text. Annotate exact spans, normalized values and row membership. Score omitted and extra rows, missing-field abstention and downstream rule failures separately; keep OCR errors separate from extraction errors. Measure end-to-end cost and p95 latency, including conversion, retries and validation.",
+  "verdict": "Use when applicable",
+  "evidence": "Original research",
+  "updated": "2026-12-20",
+  "sources": [
+    {
+      "title": "JSONSchemaBench paper",
+      "url": "https://arxiv.org/abs/2501.10868"
+    },
+    {
+      "title": "JSON Schema specification",
+      "url": "https://json-schema.org/specification"
+    },
+    {
+      "title": "Landmark-1 launch, 17 Dec 2026",
+      "url": "https://landmark.landbase.com/model"
+    },
+    {
+      "title": "Landmark-1 extraction boundaries and validation",
+      "url": "https://landmark.landbase.com/docs/guides/limitations/"
+    },
+    {
+      "title": "Landmark vendor benchmark methodology",
+      "url": "https://landmark.landbase.com/benchmarks"
+    }
+  ]
+}

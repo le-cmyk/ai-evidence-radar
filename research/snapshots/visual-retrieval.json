@@ -1,0 +1,42 @@
+{
+  "id": "visual-retrieval",
+  "topic": "Audio & video",
+  "title": "Search a PDF visually, or extract its text first?",
+  "need": "PDF questions require finding the right page and reading the right part of it. Text retrieval searches extracted passages or OCR. Visual retrieval searches page images and can preserve chart, table and layout cues. Reranking can reorder candidates, but it cannot recover a page the first stage missed.",
+  "baseline": "Start with text for prose and exact identifiers. Test image search or selective image reading for tables, charts and scans. Deduplicate physical pages before the reader: sending page 18 twice, as text and image, can crowd out page 17, whose caption defines the units. Keep column headers and legends when cropping.",
+  "limits": "In ViDoRe V3 hard questions, with the same ColEmbed-3B-v2 retrieval pipeline and Gemini 3 Pro reader, accuracy was 51.7% with text and 54.5% with images. The 54.7% hybrid pooled five results from each of two retrievers, kept duplicates and had no reported common token cap. In IRPAPERS, Recall@20 on 180 queries was 91% for BM25 plus Arctic 2.0, 93% for ColModernVBERT images and 95% for fusion. With five pages, GPT-4.1 answer alignment was 0.82 for text and 0.71 for images, with different pages and average input budgets (6,022 vs 5,200 tokens). Q-REACT's frozen-index adaptation can search beyond the original shortlist. Its held-out nDCG@10 was 58.91 vs 56.14 averaged across five backbones; that is ranked relevance, not proof of better citations or lower latency.",
+  "test": "Compare text, images and deduplicated fusion on held-out prose, tables, charts and clean or damaged scans. Cap each at 25 unique candidates, then five source pages and the same reader-input budget, including visual tokens. Measure candidate recall and complete evidence sets first. Rerank a fixed pool to isolate ordering; give the same page IDs to the reader to isolate reading. Track citation support, unsupported answers, index size and p95 latency. Keep the simpler route when the gain vanishes under equal budgets.",
+  "verdict": "Test",
+  "evidence": "Original research",
+  "updated": "2026-12-16",
+  "sources": [
+    {
+      "title": "ViDoRe V3 paper",
+      "url": "https://arxiv.org/abs/2601.08620"
+    },
+    {
+      "title": "ColPali paper",
+      "url": "https://arxiv.org/abs/2407.01449"
+    },
+    {
+      "title": "ViDoRe V3, Table 3 and Appendix E",
+      "url": "https://arxiv.org/html/2601.08620v1"
+    },
+    {
+      "title": "IRPAPERS, sections 4–5",
+      "url": "https://arxiv.org/html/2602.17687v1"
+    },
+    {
+      "title": "Q-REACT, held-out query evaluation",
+      "url": "https://arxiv.org/html/2609.27688v1"
+    },
+    {
+      "title": "RegionRAG, regional evidence evaluation",
+      "url": "https://arxiv.org/html/2510.27261v1"
+    },
+    {
+      "title": "Degradis, document corruption benchmarks",
+      "url": "https://arxiv.org/html/2612.20428v1"
+    }
+  ]
+}

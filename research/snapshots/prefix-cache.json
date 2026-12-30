@@ -1,0 +1,42 @@
+{
+  "id": "prefix-cache",
+  "topic": "Inference",
+  "title": "What a prefix cache can and cannot speed up",
+  "need": "A prefix cache reuses attention state for matching input tokens across requests. It avoids prefill; it does not speed the generation of new tokens by itself. Compressing KV state is a different intervention: it changes memory per cached token and may change decoding quality and speed.",
+  "baseline": "Measure cold and warm runs separately. In a multi-replica deployment compare the stock cache and router first, then test routing each session to the same worker. Test sharing cache across workers only if that simpler baseline leaves material misses or fails the tail-latency target. For memory-limited long sessions, compare exact KV with low-bit KV and learned codecs separately from reuse or routing.",
+  "limits": "In CoRE v1 (10 Dec 2026), on four Ascend 910B accelerators, vLLM 0.30.0 and Mooncake 0.3.14, SWE-rebench mean time to first token was 4.21 s for stock load balancing, 2.48 s with stock session affinity, and 1.76 s with CoRE plus affinity; p95 was 15.40, 11.25 and 8.55 s. On SWE-agent, affinity alone was faster than the combined setup: 0.361 s vs 0.391 s mean, with 94.8% hits for both. In a separate vLLM experiment, contiguous compute-aware partial eviction gained where scattered block eviction lost. The workloads and hardware differ; these are not one ranking or proof of a production gain. Xinference 5.1.0 adds prefill admission for ordinary vLLM replicas based on estimated uncached prompt tokens and replica pressure. Cache eviction can make the estimate optimistic; bounded queues can delay or reject requests. The release documents the feature; its cited pressure tests were simulated, not live GPU latency or throughput evidence. KVBits v1 (24 Dec, Tables 2–5) trains a shared cross-layer code with frozen model weights. On Qwen3-4B, 32k context, one L4, the 2 KB/token code gives 56× actual cache compression including exact window tokens, not 56× total VRAM. Decode is 1.09–1.13× faster at matched batches 1–3; 2.01× peak compares batches 64 vs 3 (961 ms per step at batch 64). Prefill stays near 12.2 s. Five-hop tracking falls from 50% to 40% (10 trials); separate Qwen3-0.6B post-window perfect copying falls from 95% to 45%. Author results, not lossless or independent production evidence.",
+  "test": "Use the same arrival trace, model, cache bytes and output workload. Factor routing (default vs session affinity) and placement (stock vs shared) separately; slice long sessions and already-warm short sessions. Report p50/p95 time to first token, output-token latency, reused input tokens, peer-transfer cost and requests meeting target per GPU-hour. For KV compression, hold reuse/routing fixed; compare exact and low-bit KV with the codec at equal batch and separately equal memory budget. Include codec training/storage, multi-hop and free-copy quality, prefill and p95 inter-token latency.",
+  "verdict": "Use when applicable",
+  "evidence": "Documentation + paper",
+  "updated": "2026-12-26",
+  "sources": [
+    {
+      "title": "vLLM automatic prefix caching",
+      "url": "https://docs.vllm.ai/en/stable/features/automatic_prefix_caching/"
+    },
+    {
+      "title": "PagedAttention paper",
+      "url": "https://arxiv.org/abs/2309.06180"
+    },
+    {
+      "title": "CoRE v1: matched routing and residency ablation",
+      "url": "https://arxiv.org/html/2612.16206v1"
+    },
+    {
+      "title": "When Fancy Eviction Fails: contiguous vs scattered eviction",
+      "url": "https://arxiv.org/html/2609.28870"
+    },
+    {
+      "title": "Xinference 5.1.0 release notes",
+      "url": "https://github.com/xorbitsai/inference/releases/tag/v5.1.0"
+    },
+    {
+      "title": "Xinference #6505: cache-aware admission and validation limits",
+      "url": "https://github.com/xorbitsai/inference/pull/6505"
+    },
+    {
+      "title": "The 2KB Token (KVBits v1), Tables 2–5",
+      "url": "https://arxiv.org/html/2612.40502v1"
+    }
+  ]
+}

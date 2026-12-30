@@ -1,0 +1,30 @@
+{
+  "id": "lora",
+  "topic": "Fine-tuning",
+  "title": "When adapters beat a larger fine-tuning budget",
+  "need": "LoRA freezes a base weight matrix and trains a low-rank update. QLoRA stores frozen weights in 4-bit form and backpropagates into higher-precision trainable adapters.",
+  "baseline": "Compare prompting, retrieval, LoRA and full tuning at matched data and evaluation. Use retrieval for changing facts; use tuning when behavior or format must change repeatedly. For repeatedly reused instructions, compare warm prefix caching with online context distillation: fit an adapter to the contribution of the repeated context during inference, then serve without it only after a quality gate.",
+  "limits": "The QLoRA paper demonstrated tuning a 65B model on a single 48 GB GPU. It does not show parity for every task. Rank, target layers, activation memory, data quality and regression tolerance matter. In Online Context Distillation v1 (16 Dec), a rank-256 Mistral-7B adapter reached 81.6% on three classification streams versus 81.9% in context. On SQuAD, masking-only fits reached 0.252 versus 0.652 token F1 with the article for Gemma, and 0.204 versus 0.374 for Mistral. In a separate sequential 250-request GSM8K test on one L40S, rank-256 direct updates in the first 20 layers saved 24.4% GPU time versus a warm prefix, but accuracy fell from 50.0% to 46.5%. The vLLM 0.34 concurrency tests used random adapters for throughput; projected cache-miss savings are not measured production costs. At 4K context and concurrency 1, the adapter consumed 3.6% more GPU time per request. Author experiments, not independent replication.",
+  "test": "Sweep rank and target layers with held-out domains. Measure quality, peak memory, tokens trained and hours. Include a baseline with no fine-tuning and a repeat across seeds if differences are small. For context distillation, vary reuse count, prefix-cache hit rate, concurrency and document changes. Compare cached context, retrieval and adapter with identical requests; measure held-out accuracy, evidence attribution, stale facts, training-state memory and total GPU time including fitting. Do not remove the source when factual accuracy or citations are required.",
+  "verdict": "Test",
+  "evidence": "Original research",
+  "updated": "2026-12-21",
+  "sources": [
+    {
+      "title": "LoRA paper",
+      "url": "https://arxiv.org/abs/2106.09685"
+    },
+    {
+      "title": "QLoRA paper",
+      "url": "https://arxiv.org/abs/2305.14314"
+    },
+    {
+      "title": "Online Context Distillation v1 (Tables 3, 9, 12; Appendix A.3)",
+      "url": "https://arxiv.org/html/2612.26372v1"
+    },
+    {
+      "title": "Online Context Distillation research code",
+      "url": "https://github.com/MidbrainAI/online-context-distillation"
+    }
+  ]
+}

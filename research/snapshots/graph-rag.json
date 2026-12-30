@@ -1,0 +1,26 @@
+{
+  "id": "graph-rag",
+  "topic": "Retrieval",
+  "title": "GraphRAG vs ordinary search",
+  "need": "GraphRAG builds entities, relationships or communities to help synthesize across a corpus rather than only return a list of matching passages. A missing graph edge usually means unknown, not false. A rule such as 'all models except X' instead declares completeness within a specific scope; answering about an unmentioned model requires resolving membership and exceptions.",
+  "baseline": "For a fact lookup, use hybrid retrieval with citations. For corpus-wide themes, compare community summaries to map-reduce over retrieved chunks under an equal context budget. For explicit scope-and-exception rules, compare a deterministic rule table and retrieval of the original statement against CWAGraph's local closed-world layer. Never infer global completeness from a missing edge.",
+  "limits": "Graph building adds indexing and refresh cost. Graph edges can bake in extraction errors, and a plausible community summary is not a substitute for auditable supporting passages. CWAGraph v1 (SetQA, 493 questions) reports task-macro scores of 79.6 vs 37.5 for LightRAG on technical manuals and 64.3 vs 32.3 for long-context retrieval on food regulations. The authors use GPT-5.2 and 8,192-token context for graph methods; the long-context arm uses 32,768 tokens. Text-only extraction of completeness statements scores 34.2 on manuals; removing scope-aware retrieval scores 29.1. Manual-corpus build tokens are 10.07M vs 7.73M for LightRAG (not total cost). In separate 200-question HotpotQA tests, F1 is 78.6 vs 77.5 for naive RAG, a much smaller difference. This is author evidence, not independent replication. Local closure is limited to single statements, not distributed or corpus-wide completeness; missing hierarchy members and retrieval errors still matter.",
+  "test": "Use two suites: lookup questions with exact supporting passages and global questions spanning documents. Stress updates by editing a fact and measuring how long the old answer survives. Add rule queries for membership, exceptions, exact set size, and unknown scope. Compare hybrid search, explicit rule evaluation and scope-aware graph retrieval at matched context and query budgets. Change one exception or add one child entity; measure false inclusions, stale results, citation correctness, query latency and rebuild cost.",
+  "verdict": "Test",
+  "evidence": "Original research",
+  "updated": "2026-12-22",
+  "sources": [
+    {
+      "title": "Microsoft GraphRAG research",
+      "url": "https://www.microsoft.com/en-us/research/project/graphrag/"
+    },
+    {
+      "title": "Original GraphRAG paper",
+      "url": "https://arxiv.org/abs/2404.16130"
+    },
+    {
+      "title": "CWAGraph v1 (Tables 2, 8, 13, 15; Appendix D)",
+      "url": "https://arxiv.org/html/2612.27273v1"
+    }
+  ]
+}

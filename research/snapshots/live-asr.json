@@ -1,0 +1,316 @@
+{
+  "id": "live-asr",
+  "topic": "Audio & video",
+  "title": "The first caption is not the first stable word",
+  "need": "Live ASR emits provisional text that can be revised. Stable-word latency captures how soon a reader sees words that will survive to the final transcript. A stable caption can still omit or misrecognize a word, so measure how many reference words become correct and stay correct by a deadline, not just how quickly the words that matched appeared.",
+  "baseline": "Compare native streaming and chunked offline-capable ASR. Keep the same acoustic inputs, endpoints, language mix and revision rules. For turn-based agents, compare a short fixed streaming delay with a longer delay plus flushing pending text at a detected end of turn.",
+  "limits": "Whisper-Streaming reported 3.3 s latency in its long-form setting. That is not a universal target. Accent, silence, glossary terms, noise and the chunking policy can all move the quality–latency curve. On fixed 1-second chunks with Large-v2, Simul-Whisper reduced final WER relative to Local Agreement on LibriSpeech test-clean and French MLS, but the result reversed for Whisper Base on Portuguese MLS. This is not a measurement of screen-visible stable-word latency. In one FastConformer RNNT experiment on LibriSpeech test-clean with simulated 160 ms packets, [70,6] and [70,13] both gave 2.69% WER, but median durable matched-word latency rose from 571 to 751 ms. This is replay evidence, not viewer latency or a multilingual ranking; end-of-file flushing shortened the wait for some words. Turn detection has a similar denominator trap: a cutoff per eligible pause is not the fraction of complete speaker turns affected by at least one cutoff. Report both; benchmark gains can also shrink on independent calls. Voxtral Mini Transcribe Realtime 3.1 entered hosted public preview on 21 Dec 2026 ($0.008/audio minute; 46 languages and dialects). The API supports explicitly requesting pending text via input_audio.flush_now and waiting for transcription.flush_done. This may separate caption lookahead from turn completion. Mistral advertises sub-500 ms latency, not a measured p95 viewer-visible durable word result; premature endpoint decisions may still truncate context. No independent matched flush-on/off quality or tail-latency result was verified.",
+  "test": "Record per-language WER, time to stable words, time to finalize, and revisions/minute. Include noisy clips and names: a lower overall WER can still hide worse critical-word recognition. On matched streams, report the fraction of all reference words that first become durably correct within 1.2 s, counting omissions as misses, and the fraction of complete turns cut off at least once. Treat 1.2 s as an example product threshold, not a universal target. Separately report final WER and p95 endpoint delay. Tune on one set and confirm on held-out French and Portuguese conversations with long pauses, overlaps, noise, names and numbers. Prefer the simpler policy if it meets all of the product thresholds. For Voxtral 3.1, compare short fixed delay, 480 ms without flush, and 480 ms with flush at identical detected endpoints; collect omitted last words, WER, end-of-turn-to-final-text p95 and false cutoffs. Replay at real-time pace.",
+  "verdict": "Test",
+  "evidence": "Original research",
+  "updated": "2026-12-22",
+  "sources": [
+    {
+      "title": "Whisper-Streaming paper",
+      "url": "https://arxiv.org/abs/2307.14743"
+    },
+    {
+      "title": "SimulStreaming implementation",
+      "url": "https://github.com/ufal/SimulStreaming"
+    },
+    {
+      "title": "Simul-Whisper: Attention-Guided Streaming Whisper with Truncation Detection",
+      "url": "https://www.isca-archive.org/interspeech_2024/wang24ea_interspeech.pdf#page=4"
+    },
+    {
+      "title": "Turning Whisper into Real-Time Transcription System",
+      "url": "https://aclanthology.org/2023.ijcnlp-demo.3/"
+    },
+    {
+      "title": "Measuring streaming ASR: FastConformer fixed-checkpoint measurements",
+      "url": "https://book.rockyshi.dev/streaming-speech/chapters/09-measuring-streaming-asr/"
+    },
+    {
+      "title": "LiveKit end-of-turn benchmark: scoring implementation",
+      "url": "https://github.com/livekit/eot-bench/blob/59a00e4b9406d591b4ae929a037ccc420328333d/eot_harness/metrics.py"
+    },
+    {
+      "title": "Benchmark Gains in End-of-Turn Detection Only Partly Transfer",
+      "url": "https://arxiv.org/html/2612.17185v1"
+    },
+    {
+      "title": "Mistral Voxtral 3.1 hosted preview and flush release (21 Dec 2026)",
+      "url": "https://docs.mistral.ai/resources/release-notes/2026-12-21-voxtral-3-1-audio-family"
+    }
+  ],
+  "research": {
+    "headline": "Real-time speech: optimize the time to stable, correct words",
+    "task": "Choose live caption and audiovisual recognition systems",
+    "reviewed": "2026-12-11",
+    "summary": "Test native streaming against chunked offline models on the actual language, noise, speaker and latency mix. Treat configured model delay, compute throughput and displayed-caption latency as separate metrics.",
+    "baseline": "Chunked offline ASR, explicit endpointing and stable-prefix policy; audio-only control.",
+    "challenger": "Native streaming with adjustable delay; add speaker attribution or aligned video when needed.",
+    "sections": [
+      {
+        "heading": "How a streaming recognizer waits",
+        "body": "An offline Whisper-style encoder sees a whole segment, so a streaming wrapper must repeatedly decode chunks and decide when to commit tokens. A causal encoder operates on present and past frames. Voxtral Realtime couples a causal encoder to a decoder trained to emit after a configured delay. The issuer reports a 4.4B configuration with 80ms audio/text frames. Output quality improves with lookahead delay on the same model, which creates a practical curve for subtitles versus interactive speech.",
+        "sources": [
+          {
+            "title": "Voxtral Realtime Table 3",
+            "url": "https://arxiv.org/html/2602.11298v1",
+            "type": "Research paper",
+            "edition": "February 2026, v1",
+            "observed": "2026-12-11"
+          }
+        ]
+      },
+      {
+        "heading": "Latency from mouth to display",
+        "body": "Timestamp audio capture, packet arrival, decoding start, first partial, each revision, stable word and final caption. Configured algorithmic delay omits the network, queue and UI; real-time factor is inference duration divided by audio duration. A low RTF supports processing throughput but does not specify when a viewer sees the first stable word. Track finalization separately and compare normalized WER plus proper-name and critical-number error rates.",
+        "sources": [
+          {
+            "title": "Voxtral Realtime Table 3",
+            "url": "https://arxiv.org/html/2602.11298v1",
+            "type": "Research paper",
+            "edition": "February 2026, v1",
+            "observed": "2026-12-11"
+          },
+          {
+            "title": "ASR tools for Iberian languages, Table 3",
+            "url": "https://arxiv.org/html/2609.36920v1",
+            "type": "Independent evaluation",
+            "edition": "September 2026 preprint, v1",
+            "observed": "2026-12-11"
+          }
+        ]
+      },
+      {
+        "heading": "Independent language evaluation",
+        "body": "The September 2026 Iberian-language evaluation uses a single RTX 3090 and sequential utterances, with Voxtral at its default delay. Whisper-large-v3 has lower macro WER than Voxtral Realtime on that particular language mix. The independent timing is RTF and not a direct measure of live display delay. Different language coverage and test-set weighting explain why an issuer benchmark can tell a different story. Test every language or dialect that the product supports rather than using one global average.",
+        "sources": [
+          {
+            "title": "ASR tools for Iberian languages, Table 3",
+            "url": "https://arxiv.org/html/2609.36920v1",
+            "type": "Independent evaluation",
+            "edition": "September 2026 preprint, v1",
+            "observed": "2026-12-11"
+          }
+        ]
+      },
+      {
+        "heading": "Visual context and speakers",
+        "body": "If the task needs a visible target speaker under overlapping sound, audio-visual recognition can use mouth movements to disambiguate. The 2022 AV-HuBERT matched noise experiments demonstrate this benefit under the specific labeled LRS3 setting, with smaller gains in clean audio. In production, missing faces, poor lighting, desynchronization and cuts can disrupt the video signal. Speaker-attributed ASR is another requirement: VibeVoice-ASR-Streaming reports lower speaker-attributed error than Azure ConversationTranscriber across its MLC challenge average, despite higher ordinary recognition error. Check speaker labels as well as words.",
+        "sources": [
+          {
+            "title": "Robust Self-Supervised Audio-Visual Speech Recognition, Table 3",
+            "url": "https://arxiv.org/pdf/2201.01763",
+            "type": "Research paper",
+            "edition": "July 2022, v3",
+            "observed": "2026-12-11"
+          },
+          {
+            "title": "VibeVoice-ASR-Streaming, Table 2",
+            "url": "https://arxiv.org/html/2609.02812v1",
+            "type": "Research paper",
+            "edition": "September 2026, v1",
+            "observed": "2026-12-11"
+          }
+        ]
+      },
+      {
+        "heading": "Choose a product threshold",
+        "body": "For conversation, low time to stable words can matter more than perfect punctuation. For accessibility and archives, speaker identity and accurate names may dominate. Run the same audio bytes and arrival timing through every configuration. Replay packet gaps, long pauses, cross-talk and multilingual switches. Track real streaming sessions and count missing segments, revision bursts and delayed finalization. Evaluate video only on synchronized scenes and include an audio fallback.",
+        "sources": [
+          {
+            "title": "Voxtral Realtime Table 3",
+            "url": "https://arxiv.org/html/2602.11298v1",
+            "type": "Research paper",
+            "edition": "February 2026, v1",
+            "observed": "2026-12-11"
+          },
+          {
+            "title": "Robust Self-Supervised Audio-Visual Speech Recognition, Table 3",
+            "url": "https://arxiv.org/pdf/2201.01763",
+            "type": "Research paper",
+            "edition": "July 2022, v3",
+            "observed": "2026-12-11"
+          },
+          {
+            "title": "VibeVoice-ASR-Streaming, Table 2",
+            "url": "https://arxiv.org/html/2609.02812v1",
+            "type": "Research paper",
+            "edition": "September 2026, v1",
+            "observed": "2026-12-11"
+          }
+        ]
+      },
+      {
+        "heading": "Hold the checkpoint fixed and change the commit rule",
+        "body": "Local Agreement commits words that two consecutive decodes share. Simul-Whisper uses attention to withhold words near the end of the available audio and adds a detector for cut-off words. On Portuguese MLS with Whisper Base, enabling the detector raised WER from 37.76% to 39.56%; Local Agreement was better still, at 33.94%. Keep revision churn and p95 stable-word latency in the test, not just final WER.",
+        "sources": [
+          {
+            "title": "Simul-Whisper: Attention-Guided Streaming Whisper with Truncation Detection",
+            "url": "https://www.isca-archive.org/interspeech_2024/wang24ea_interspeech.pdf#page=4",
+            "type": "Research paper",
+            "edition": "Interspeech 2024, Table 1",
+            "observed": "2026-12-11"
+          },
+          {
+            "title": "Turning Whisper into Real-Time Transcription System",
+            "url": "https://aclanthology.org/2023.ijcnlp-demo.3/",
+            "type": "Research paper",
+            "edition": "IJCNLP-AACL 2023",
+            "observed": "2026-12-11"
+          }
+        ]
+      }
+    ],
+    "measurements": [
+      {
+        "setting": "Voxtral Realtime, FLEURS macro average, same model",
+        "metric": "WER ↓",
+        "baseline": "240ms configured delay 10.80%",
+        "challenger": "480ms delay 8.72%",
+        "source": {
+          "title": "Voxtral Realtime Table 3",
+          "url": "https://arxiv.org/html/2602.11298v1",
+          "type": "Research paper",
+          "edition": "February 2026, v1",
+          "observed": "2026-12-11"
+        }
+      },
+      {
+        "setting": "Same FLEURS test",
+        "metric": "WER ↓",
+        "baseline": "480ms delay 8.72%",
+        "challenger": "960ms delay 7.70%",
+        "source": {
+          "title": "Voxtral Realtime Table 3",
+          "url": "https://arxiv.org/html/2602.11298v1",
+          "type": "Research paper",
+          "edition": "February 2026, v1",
+          "observed": "2026-12-11"
+        }
+      },
+      {
+        "setting": "Iberian-language study, RTX 3090, macro across languages",
+        "metric": "WER ↓",
+        "baseline": "Whisper-large-v3 19.34%",
+        "challenger": "Voxtral Realtime default 48.47%",
+        "source": {
+          "title": "ASR tools for Iberian languages, Table 3",
+          "url": "https://arxiv.org/html/2609.36920v1",
+          "type": "Independent evaluation",
+          "edition": "September 2026 preprint, v1",
+          "observed": "2026-12-11"
+        }
+      },
+      {
+        "setting": "Same sequential utterance benchmark",
+        "metric": "Median RTF ↓",
+        "baseline": "Whisper-large-v3 0.0872",
+        "challenger": "Voxtral Realtime 0.7258",
+        "source": {
+          "title": "ASR tools for Iberian languages, Table 3",
+          "url": "https://arxiv.org/html/2609.36920v1",
+          "type": "Independent evaluation",
+          "edition": "September 2026 preprint, v1",
+          "observed": "2026-12-11"
+        }
+      },
+      {
+        "setting": "AV-HuBERT LARGE, noisy pretraining, LRS3 433h labels",
+        "metric": "Noisy WER ↓",
+        "baseline": "Audio-only 25.8%",
+        "challenger": "Audio + video 5.8%",
+        "source": {
+          "title": "Robust Self-Supervised Audio-Visual Speech Recognition, Table 3",
+          "url": "https://arxiv.org/pdf/2201.01763",
+          "type": "Research paper",
+          "edition": "July 2022, v3",
+          "observed": "2026-12-11"
+        }
+      },
+      {
+        "setting": "Same audiovisual setup, clean audio",
+        "metric": "Clean WER ↓",
+        "baseline": "Audio-only 1.6%",
+        "challenger": "Audio + video 1.4%",
+        "source": {
+          "title": "Robust Self-Supervised Audio-Visual Speech Recognition, Table 3",
+          "url": "https://arxiv.org/pdf/2201.01763",
+          "type": "Research paper",
+          "edition": "July 2022, v3",
+          "observed": "2026-12-11"
+        }
+      },
+      {
+        "setting": "VibeVoice report, MLC-Challenge language average",
+        "metric": "Speaker-attributed cpWER/cpCER ↓",
+        "baseline": "Azure CT 27.06",
+        "challenger": "VibeVoice 7B 22.75",
+        "source": {
+          "title": "VibeVoice-ASR-Streaming, Table 2",
+          "url": "https://arxiv.org/html/2609.02812v1",
+          "type": "Research paper",
+          "edition": "September 2026, v1",
+          "observed": "2026-12-11"
+        }
+      },
+      {
+        "setting": "Same MLC-Challenge average",
+        "metric": "Recognition WER/CER ↓",
+        "baseline": "Azure CT 15.43",
+        "challenger": "VibeVoice 7B 17.09",
+        "source": {
+          "title": "VibeVoice-ASR-Streaming, Table 2",
+          "url": "https://arxiv.org/html/2609.02812v1",
+          "type": "Research paper",
+          "edition": "September 2026, v1",
+          "observed": "2026-12-11"
+        }
+      },
+      {
+        "setting": "Whisper Large-v2, LibriSpeech test-clean; 1-second chunks",
+        "metric": "Final word error rate (WER)",
+        "baseline": "Local Agreement: 7.91%",
+        "challenger": "Simul-Whisper with truncation detector: 3.89%",
+        "source": {
+          "title": "Simul-Whisper: Attention-Guided Streaming Whisper with Truncation Detection",
+          "url": "https://www.isca-archive.org/interspeech_2024/wang24ea_interspeech.pdf#page=4",
+          "type": "Research paper",
+          "edition": "Interspeech 2024, Table 1",
+          "observed": "2026-12-11"
+        }
+      },
+      {
+        "setting": "Whisper Large-v2, French MLS; 1-second chunks",
+        "metric": "Final word error rate (WER)",
+        "baseline": "Local Agreement: 15.13%",
+        "challenger": "Simul-Whisper with truncation detector: 9.66%",
+        "source": {
+          "title": "Simul-Whisper: Attention-Guided Streaming Whisper with Truncation Detection",
+          "url": "https://www.isca-archive.org/interspeech_2024/wang24ea_interspeech.pdf#page=4",
+          "type": "Research paper",
+          "edition": "Interspeech 2024, Table 1",
+          "observed": "2026-12-11"
+        }
+      },
+      {
+        "setting": "Whisper Base, Portuguese MLS; 1-second chunks",
+        "metric": "Final word error rate (WER)",
+        "baseline": "Local Agreement: 33.94%",
+        "challenger": "Simul-Whisper with truncation detector: 39.56%",
+        "source": {
+          "title": "Simul-Whisper: Attention-Guided Streaming Whisper with Truncation Detection",
+          "url": "https://www.isca-archive.org/interspeech_2024/wang24ea_interspeech.pdf#page=4",
+          "type": "Research paper",
+          "edition": "Interspeech 2024, Table 1",
+          "observed": "2026-12-11"
+        }
+      }
+    ],
+    "test": "Replay a representative 10-hour corpus in real time, with a language, noise and overlapping-speaker breakdown. Set the p95 viewer-visible stable-word target in advance (for example 1.2s for captions), accept at most a 1-point WER regression and reject critical-name or number regressions. Compare revisions/minute, finalization, speaker error, memory and cost. For audiovisual, repeat with delayed or missing frames.",
+    "gap": "No cited comparison gives matched p95 viewer-visible stable-word latency across all candidates. The audiovisual result is historical and the newer speaker-attribution and independent language studies are preprints."
+  }
+}

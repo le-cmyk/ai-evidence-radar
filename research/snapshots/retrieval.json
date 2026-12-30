@@ -1,0 +1,30 @@
+{
+  "id": "retrieval",
+  "topic": "Retrieval",
+  "title": "When does rewriting a query actually help?",
+  "need": "Semantic retrieval can fail when a question implies evidence without naming it. Rewrite, search, then rerank as separate stages so their effects stay visible.",
+  "baseline": "Start with lexical+dense retrieval and a strong reranker. For complex reasoning questions, test one rewrite alongside the original, not as its replacement.",
+  "limits": "ReasonIR-8B on BRIGHT reported 24.4 nDCG@10 with original queries, 29.9 with reformulation and 36.9 after reranking. These are historical settings, not a current ranking or an end-answer accuracy measurement. Decomposition is not the same intervention. On BRIGHT, the tested LangChain decomposition reduced nDCG@10 from 12.1 to 10.5 with Nomic-v1.5 and 20.4 to 17.3 with GRIT-7B relative to the original query. In Weller et al. (EACL 2024, Table 1), query expansion improved fine-tuned Contriever by 1.6 points on DL Track 2019 but dropped 3.6 points on ArguAna. These benchmarks and interventions differ; the common lesson is to measure the cost of replacing the original query. A December 2026 Recursive Dense Retrieval preprint tested a different intervention: use retrieved documents as evidence for the next search and keep candidates from every step. On 960 timed MuSiQue queries with an A100-80GB and a cached index, their four-step chain reached 80.72 Recall@5 with 151 ms of query encoding, versus 80.14 at 1,020 ms for the depth-four, width-three tree. The 0.58-point gap was inconclusive; the tree did better on BrowseComp+ and FRAMES. These are author results, not answer accuracy or end-to-end latency.",
+  "test": "At a fixed candidate and reranking budget, compare original only, rewrite only, original plus rewrite, and decomposition. Score candidate recall, final citation support, grounded answer accuracy, p95 latency and cost. Include exact identifiers, self-contained queries, underspecified questions, and genuinely separable multi-hop questions; use the simplest method that wins across the slices you care about. When a first result supplies a missing entity, also compare a single evidence-following chain with a branching search. Keep ranking depth fixed, count new evidence found, and measure encoding and end-to-end latency separately.",
+  "verdict": "Test",
+  "evidence": "Original research",
+  "updated": "2026-12-17",
+  "sources": [
+    {
+      "title": "ReasonIR paper",
+      "url": "https://arxiv.org/abs/2504.20595"
+    },
+    {
+      "title": "BRIGHT benchmark",
+      "url": "https://brightbenchmark.github.io/"
+    },
+    {
+      "title": "Weller et al. on expansion failure (EACL 2024)",
+      "url": "https://aclanthology.org/2024.findings-eacl.134/"
+    },
+    {
+      "title": "Recursive Dense Retrieval (v1), Appendix C.2 and Table 30",
+      "url": "https://arxiv.org/html/2612.18472v1"
+    }
+  ]
+}

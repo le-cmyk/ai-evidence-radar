@@ -1,0 +1,46 @@
+{
+  "id": "speculative-decoding",
+  "topic": "Inference",
+  "title": "When drafting tokens makes serving faster",
+  "need": "A smaller predictor proposes multiple tokens that the target model verifies together. The gain depends on accepted depth and the extra work the device can absorb.",
+  "baseline": "Always include an optimized no-speculation baseline. Compare a profiled fixed table and an adaptive draft length under identical arrivals, hardware, cache policy and model weights. On hybrid attention/recurrent models, add an explicit caching-only arm before combining caching and speculation.",
+  "limits": "CurveK v1: on the paper’s A100 / LLaMA-3.1-8B / EAGLE-3 mixed trace, the maximum rate with at least 90% tight-target attainment rose from 7.5 to 10 requests/s, tying BanditSpec. With looser targets both vanilla and CurveK reached 12. This is not a production replication. In tpu-inference v0.35.0, N-gram drafting can run alongside Mamba/GDN prefix caching. The implementation PR reports 809.14 vs 547.36 output tokens/s (1.48×) for both versus caching alone on one TPU7x host (TP=8, Qwen3.5-397B-A17B-FP8, multi-turn agent workload). That is a maintainer benchmark, not a guarantee of better tail latency or a result for GPU serving. NVIDIA Dory 2.0 4B (22 Dec) drafts with one shared-weight loop and verifies at four. Its issuer reports decode throughput ratios of 1.73×/1.78× for 1K/8K prompts at batch 1, dropping to 1.29×/1.45× at batch 64. This is not end-to-end speed or independent replication. At two loops, estimated cost per solved task is lower than one on 10/13 benchmarks, versus 6/13 at four. K=3 beats K=4 on Terminal-Bench 2.1 (30.8% vs 30.1%, single runs). Last-loop attention caching saves attention KV, not total memory; separate recurrent states remain. The model card points to experimental forks; vLLM and llama.cpp upstream support is still under review.",
+  "test": "Choose by valid requests per GPU-hour that meet both first-token and output-token latency limits. If a method wins on tokens/s but falls short after a burst, retain the no-speculation fallback. On the hybrid TPU path, replay the same traffic in four arms: neither feature, caching only, N-gram only, and both. Track cache hits and accepted draft depth separately, plus p95 time to first token and time per output token at each load. For elastic depth, compare K=1–4 with no drafts, then K=4 with one-loop drafts at each batch size; fix the cache mode and checkpoint, charge all attempts including failures, and measure acceptance, task success, p95 completion and total memory. Use actual costs rather than tokens/s alone.",
+  "verdict": "Test",
+  "evidence": "Original research",
+  "updated": "2026-12-25",
+  "sources": [
+    {
+      "title": "CurveK paper, Tables 2–3",
+      "url": "https://arxiv.org/html/2612.05252v1"
+    },
+    {
+      "title": "TableTune v2",
+      "url": "https://arxiv.org/abs/2610.38968"
+    },
+    {
+      "title": "TPU inference v0.35.0 release notes",
+      "url": "https://github.com/vllm-project/tpu-inference/releases/tag/v0.35.0"
+    },
+    {
+      "title": "TPU caching and N-gram implementation benchmark (PR #4032)",
+      "url": "https://github.com/vllm-project/tpu-inference/pull/4032"
+    },
+    {
+      "title": "NVIDIA Dory 2.0 release: Figs. 2–4 and inference optimization",
+      "url": "https://research.nvidia.com/labs/nemotron/dory2.0/"
+    },
+    {
+      "title": "Dory 2.0 BF16 model card: benchmarks and Quick Start",
+      "url": "https://huggingface.co/nvidia/NVIDIA-Nemotron-Labs-Dory2.0-4B-BF16"
+    },
+    {
+      "title": "vLLM Dory support PR (open)",
+      "url": "https://github.com/vllm-project/vllm/pull/69214"
+    },
+    {
+      "title": "llama.cpp Dory support PR (draft)",
+      "url": "https://github.com/ggml-org/llama.cpp/pull/32766"
+    }
+  ]
+}

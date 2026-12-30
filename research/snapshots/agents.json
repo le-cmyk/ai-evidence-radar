@@ -1,0 +1,46 @@
+{
+  "id": "agents",
+  "topic": "Agent systems",
+  "title": "When should an agent compose its own tool calls?",
+  "need": "MCP lets a client discover and call tools. FastMCP Code Mode, experimental since 3.1.0, lets the model discover relevant tools and send a sandboxed program to compose them. This is a different way to orchestrate calls, not a new wire protocol. MCP Tasks solve something else: returning a handle before long-running work finishes.",
+  "baseline": "For two independent inventory reads, call them in parallel. If every request needs the same sequence of metadata, permissions and revision reads, use a fixed composite and return only those fields. Test bounded Code Mode when the first result changes which reads you need next. If the main cost is loading a large tool catalog, test tool search without generated code first; a shortlist that misses one required tool can sink the whole task. When tools form a chain, first check whether the catalog exposes the producer for each missing input. For example, an invoice lookup may require an account ID that only a customer-search tool can supply. Search for that missing input before adding code orchestration. For recurring tasks, distinguish one-off tool composition from changing the reusable harness (the code, prompts and control loop around fixed model weights). Treat proposed edits as candidates, not automatic upgrades.",
+  "limits": "In Beyond Plain MCP (v1, Table 2), 119 matched serial mock tasks per arm: Code Mode changed Qwen3.8-27B tokens/task from 26,602 to 4,362 and median delay from 4.9 to 3.6 s. Gemma-4-26B-A4B tokens fell 16,779 to 5,112, but median delay rose 5.7 to 6.4 s. In Is Bash All You Need? (Table 1), GPT-5.5 programmatic versus typed calls on APEX-Agents reduced estimated spend/attempt ($0.52 to $0.48) but solved fewer tasks (23.3% to 20.6%): about $2.23 versus $2.33 per success using rounded means, not significant by itself. Different workloads/harnesses; do not pool. MCP Tasks return a handle sooner, not faster underlying work. ToolDerive (v1, Table 4/App A) solved 53/75 typed PlanBench-XL tasks vs 13/75 for released BRIA, same model, index and 20-retrieval cap; 38.2 vs 24.7 logical requests/attempt, 54 vs 142.4 including failures per success. BRIA exhausted cap before answering in 25 episodes; no dollar or latency estimate. RSIBench (v1, Table 2, §§4.5–6) freezes weights and evolves Pi harnesses on 50 training tasks, then tests 50 held-out tasks. Opus 5 overall rose 36.42 to 44.75, but GPT-5.5 Science fell 8.33 points. Across seven models (28 single searches, five rounds), all overall lifts were positive point estimates (16 of 21 runs with accepted edits improved on held-out tasks); two separate 30-round terminal searches accepted nothing after round 4. Only 8–15 held-out tasks/domain, no fixed-proposer control; cannot infer stable rankings or continued recursive gains. GPT-5.6-Sol with evolved Pi scored 33.17 versus 34.12 with frozen Codex, within observed run variability. Costs include search/evaluation, not inference alone. Author results, not independent production evidence.",
+  "test": "Replay identical read-only workflows on the same model, tools, output schema and concurrency. Separate fixed sequences from branches that depend on returned data. Compare parallel direct calls, a fixed composite, discovery-only and bounded Code Mode; count discovery and retries in both cold and warm runs. Measure p95 end-to-end delay, downstream calls, exact answer and citation success, and spend per verified completion: total spend on all attempts divided by the number fully correct. For discovery, count whether every required tool appears, not just whether one appears. Prefer the simpler path unless Code Mode improves the metric you care about without losing reliability. For reusable edits, freeze model and permissions, compare fixed-proposer search against recursive revisions over multiple seeds and fresh held-out tasks at equal time and dollar caps; keep the incumbent if gains fail to replicate.",
+  "verdict": "Test",
+  "evidence": "Documentation + paper",
+  "updated": "2026-12-27",
+  "sources": [
+    {
+      "title": "MCP specification",
+      "url": "https://modelcontextprotocol.io/specification"
+    },
+    {
+      "title": "FastMCP Code Mode",
+      "url": "https://gofastmcp.com/servers/transforms/code-mode"
+    },
+    {
+      "title": "Beyond Plain MCP (preregistered study, arXiv v1)",
+      "url": "https://arxiv.org/html/2611.19123v1"
+    },
+    {
+      "title": "MCP Tasks Extension (SEP-2663)",
+      "url": "https://tasks.extensions.modelcontextprotocol.io/seps/2663-tasks-extension"
+    },
+    {
+      "title": "Is Bash All You Need? (arXiv v1, Table 1)",
+      "url": "https://arxiv.org/html/2609.11999v1"
+    },
+    {
+      "title": "Tool Recommendation for Multi-Step Agents (arXiv v1)",
+      "url": "https://arxiv.org/html/2610.23707v1"
+    },
+    {
+      "title": "Active Tool Discovery and Retrieval for LLM Agents (ToolDerive, arXiv v1)",
+      "url": "https://arxiv.org/html/2612.22756v1"
+    },
+    {
+      "title": "RSIBench (arXiv v1, Table 2, sections 4.5–6)",
+      "url": "https://arxiv.org/html/2612.41450v1"
+    }
+  ]
+}

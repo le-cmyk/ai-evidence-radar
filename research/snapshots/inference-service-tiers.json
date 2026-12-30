@@ -1,0 +1,72 @@
+{
+  "quiz": [
+    {
+      "prompt": "A job must finish while a user waits. Which comparison matters most?",
+      "answer": "Cost and completion latency at the required success rate.",
+      "why": "The user needs timely accepted work, not just cheap tokens.",
+      "distractor": "The cheapest advertised token price.",
+      "correction": "A discount may increase waiting or missed deadlines.",
+      "source": "https://fireworks.ai/blog/flex-spot-generally-available"
+    },
+    {
+      "prompt": "DeepSeek V4.1 Flash 1214 has mostly output tokens. Does Flex halve the output bill?",
+      "answer": "No; its published Flex output rate equals Standard.",
+      "why": "This model's Flex rates make cached input free and halve uncached input, not output.",
+      "distractor": "Yes; all tokens receive a 50% discount.",
+      "correction": "The general discount claim has a model-specific exception.",
+      "source": "https://fireworks.ai/pricing"
+    },
+    {
+      "prompt": "What can happen when a new Spot request arrives during capacity pressure?",
+      "answer": "It can receive a 429 and need a later retry or fallback.",
+      "why": "Spot uses available spare capacity, not guaranteed capacity.",
+      "distractor": "It receives guaranteed immediate capacity.",
+      "correction": "Priority for underway sessions is not an immediate admission guarantee.",
+      "source": "https://fireworks.ai/blog/flex-spot-generally-available"
+    },
+    {
+      "prompt": "A turn has 10k uncached, 90k cached and 5k output tokens. What is its hypothetical Flex token cost in dollars?",
+      "answer": "0.00375",
+      "why": "Multiply separate token counts by the published rates per million: 0.00075 plus 0 plus 0.003.",
+      "distractor": "0.002385",
+      "correction": "Halving the entire Standard bill incorrectly assumes output is discounted.",
+      "source": "https://fireworks.ai/pricing"
+    },
+    {
+      "prompt": "How should a batch of agent evaluations compare price tiers?",
+      "answer": "Divide all attempt costs by accepted tasks completed by the deadline.",
+      "why": "Failures, cache misses and fallback work consume resources or time.",
+      "distractor": "Compare only successful attempts' output-token rates.",
+      "correction": "Ignoring failed work can make the less reliable tier look cheaper.",
+      "source": "https://fireworks.ai/blog/flex-spot-generally-available"
+    },
+    {
+      "prompt": "A retryable agent performs a side-effecting tool call. What should the orchestrator do?",
+      "answer": "Make retries idempotent and avoid repeating a completed external action.",
+      "why": "A model request failure may follow a completed external side effect.",
+      "distractor": "Repeat every action whenever the model request times out.",
+      "correction": "Blind replays can create duplicate actions even if token prices are low.",
+      "source": "https://fireworks.ai/blog/flex-spot-generally-available"
+    }
+  ],
+  "id": "inference-service-tiers",
+  "topic": "Business",
+  "title": "When do discount inference tiers lower cost per completed task?",
+  "need": "A scheduled agent can tolerate slow generation or delayed capacity, while a live user may not. Inference service tiers allocate the same model traffic to different speed and availability classes. Choose by deadlines, cache reuse, and accepted-task cost rather than the largest advertised discount.",
+  "baseline": "Standard is the baseline for interactive or deadline-sensitive jobs. Fireworks made Flex and Spot generally available on December 22, 2026: Flex reduces generation speed without preempting running requests according to the provider, Spot uses spare capacity and may reject new work, and Flex Spot combines both trade-offs. Use Flex for nonurgent tasks that need steady progress; only use Spot for bounded, retryable work with fallback. Model-specific rates differ: GLM 5.3 costs half its Standard input, cached-input and output rates on Flex; DeepSeek V4.1 Flash 1214 does not discount output on Flex.",
+  "limits": "Published Fireworks prices in dollars per million tokens, uncached input / cached input / output: DeepSeek V4.1 Flash 1214 Standard 0.15 / 0.003 / 0.60, Flex 0.075 / 0 / 0.60, Spot 0.075 / 0.0015 / 0.30, Flex Spot 0.0375 / 0 / 0.30. A hypothetical turn with 10k uncached, 90k cached and 5k output costs 0.00477 dollars Standard, 0.00375 Flex (21.4% less), 0.001875 Flex Spot (60.7% less). This is arithmetic, not measured serving cost; the same tokens, identical cache hits, no extra attempts or tool calls assumed. A turn with 1k uncached input and 10k output saves only about 1.2% on Flex. The headline 75% ceiling does not apply universally. Spot and Flex Spot require Tier 3+ or Enterprise; during load, 429s and delayed retries can miss deadlines; incumbent sessions receive priority per provider. Free cached tokens do not guarantee cache hits or repeatability. Model/version, cache eviction, request scheduling, retry/fallback tokens, external tools and human review all matter. No independent quality, p95 completion or reliability measurements were performed.",
+  "test": "Replay the same representative task set and arrival pattern against Standard, Flex, Spot and Flex Spot, pinned to the same model revision, context, permissions and completion deadline. Measure accepted tasks by deadline, total billed input/cache/output across every attempt plus external calls, p95 completion and queue/retry delays. Divide total cost by accepted tasks; separately compare equal completion rates. Honor Retry-After with bounded backoff and an explicit fallback before the deadline. Use idempotent jobs so retries cannot duplicate external actions. Keep Standard for interactive work if delay or failure matters more than token savings.",
+  "verdict": "Test",
+  "evidence": "Issuer release",
+  "updated": "2026-12-28",
+  "sources": [
+    {
+      "title": "Fireworks Flex and Spot GA, December 22, 2026",
+      "url": "https://fireworks.ai/blog/flex-spot-generally-available"
+    },
+    {
+      "title": "Fireworks model-specific serverless pricing, reviewed December 28",
+      "url": "https://fireworks.ai/pricing"
+    }
+  ]
+}

@@ -1,0 +1,129 @@
+{
+  "id": "training-optimizers",
+  "topic": "Fine-tuning",
+  "title": "Do Muon’s training savings survive a real time budget?",
+  "need": "A training run can reach a target loss with fewer tokens yet take longer to finish. The decision is whether a different optimizer buys better final model quality at the same end-to-end budget.",
+  "baseline": "Tune AdamW on the same architecture and token stream. Add a strong scalar alternative such as NAdamW if supported. Compare tuned schedules at the final budget as well as time to a fixed validation-loss target. If optimizer state is the memory bottleneck, include 8-bit AdamW and a low-bit optimizer; do not treat fewer state bytes as faster training.",
+  "limits": "Muon used about 52% of AdamW’s modeled training FLOPs at matched loss in Moonlight’s fitted dense-model comparison. A separate 1.2B study estimated only about 1.1× speedup, with no downstream mean improvement at its tested 193B-token setting. On small language models with a reference implementation, AdamW led on wall-clock-normalized validation loss despite Muon’s data efficiency. These are different settings and metrics, not conflicting measurements of one training run. ReAdam (17 Dec v1, Tables 1–3) reformulates Adam into gradient scale and normalized update so state quantization is easier. In full Llama-2 7B Alpaca fine-tuning, 4-bit ReAdam used 3.15 GB optimizer state versus 3.34 GB for 4-bit LPMM+Adafactor and 50.2 GB for full AdamW; MMLU means were 39.2%, 38.3% and 38.9% across three seeds (no established quality gain). Table 2's 7B row reports 446.7 ms/step versus 566.4 for LPMM and 391.7 for AdamW; its caption names Llama-3 while the row names Llama-2. These are state-only memory and step metrics, not total VRAM or time-to-quality. At 2 bits the single-seed speech pretraining run failed to converge. A low-bit optimizer may fit a workload that cannot fit full AdamW, but speed and quality must be measured independently.",
+  "test": "Fix model, data order and hardware. Give optimizers the same tuning budget, and report end-of-run quality, tokens/FLOPs to fixed loss, total GPU-hours, optimizer-step overhead and held-out task scores across seeds. If the planned workload is fine-tuning, start both arms from the same pretrained checkpoint and measure retention separately. For low-bit state, measure peak total allocated memory, maximum feasible batch, wall time to target, and convergence failures at equal tokens and equal wall time. Compare 4-bit ReAdam to 8-bit AdamW and 4-bit LPMM as well as full precision, not only to a full-state baseline.",
+  "verdict": "Test",
+  "evidence": "Original research",
+  "updated": "2026-12-23",
+  "sources": [
+    {
+      "title": "Muon is Scalable for LLM Training",
+      "url": "https://arxiv.org/html/2502.16982"
+    },
+    {
+      "title": "Fantastic Pretraining Optimizers and Where to Find Them",
+      "url": "https://arxiv.org/html/2509.02046"
+    },
+    {
+      "title": "When Does Muon Actually Win? A Paired Data-, Time-, and Tuning-Budget Benchmark",
+      "url": "https://arxiv.org/abs/2610.21555"
+    },
+    {
+      "title": "ReAdam (arXiv v1, Tables 1–3 and §5)",
+      "url": "https://arxiv.org/html/2612.29311v1"
+    }
+  ],
+  "research": {
+    "headline": "Fewer training FLOPs do not guarantee a faster run",
+    "task": "Choose and benchmark an optimizer",
+    "reviewed": "2026-12-12",
+    "summary": "Muon reshapes matrix updates rather than scaling each coordinate independently. Some pretraining setups need fewer tokens or FLOPs, but the gain can shrink with scale or disappear in wall-clock time.",
+    "baseline": "Tune AdamW on the same architecture and token stream. Add a strong scalar alternative such as NAdamW if supported. Compare tuned schedules at the final budget as well as time to a fixed validation-loss target.",
+    "challenger": "Muon for eligible hidden-weight matrices, with a separate optimizer for other parameters; test a tuned implementation on the actual distributed setup.",
+    "sections": [
+      {
+        "heading": "What the matrix update changes",
+        "body": "AdamW scales updates coordinate by coordinate using a running squared-gradient estimate and applies decoupled weight decay. Muon instead takes a momentum update matrix and approximates its orthogonal factor with Newton–Schulz iterations; the scaling and parameter-group split matter. Moonlight adds decoupled weight decay and shape-aware rescaling. Matrix work changes kernel and communication costs, which are not captured by a token count.",
+        "sources": [
+          {
+            "title": "Muon is Scalable for LLM Training",
+            "url": "https://arxiv.org/html/2502.16982",
+            "type": "Research paper",
+            "edition": "Figure 1 and sections 2–3.2",
+            "observed": "2026-12-12"
+          }
+        ]
+      },
+      {
+        "heading": "Separate data efficiency, compute and time",
+        "body": "Compare time to the same loss, end-of-run quality at fixed compute, and peak memory as separate axes. If Muon used 0.52× the model-training FLOPs and the same hardware delivered 0.60× the effective training FLOPs per second, the illustrative runtime ratio would be 0.52/0.60 ≈ 0.87 before tuning and other fixed costs. Neither ratio can be assumed on a new stack.",
+        "sources": [
+          {
+            "title": "Muon is Scalable for LLM Training",
+            "url": "https://arxiv.org/html/2502.16982",
+            "type": "Research paper",
+            "edition": "Figure 1 and sections 2–3.2",
+            "observed": "2026-12-12"
+          },
+          {
+            "title": "When Does Muon Actually Win? A Paired Data-, Time-, and Tuning-Budget Benchmark",
+            "url": "https://arxiv.org/abs/2610.21555",
+            "type": "Independent evaluation",
+            "edition": "v1, October 2026; workshop preprint",
+            "observed": "2026-12-12"
+          }
+        ]
+      },
+      {
+        "heading": "Where a stronger baseline changes the call",
+        "body": "In the 1.2B optimizer study, NAdamW, Muon and Soap each had roughly the same estimated 1.1× speedup against AdamW. Schedule tuning and early-stop comparisons can change the ranking, and the final task mean did not improve in the displayed 193B-token comparison. Keep the scalar baseline until an end-to-end run demonstrates a cost or quality gain with uncertainty.",
+        "sources": [
+          {
+            "title": "Fantastic Pretraining Optimizers and Where to Find Them",
+            "url": "https://arxiv.org/html/2509.02046",
+            "type": "Independent evaluation",
+            "edition": "Figure 4, Table 5 and section 4.2",
+            "observed": "2026-12-12"
+          }
+        ]
+      }
+    ],
+    "measurements": [
+      {
+        "setting": "Compute-optimal dense Llama-style sweep; 399M–1.5B non-embedding parameters, 8K context",
+        "metric": "Model-training FLOPs to the same fitted LM loss",
+        "baseline": "AdamW: 1.00× reference",
+        "challenger": "Muon: about 0.52×",
+        "source": {
+          "title": "Muon is Scalable for LLM Training",
+          "url": "https://arxiv.org/html/2502.16982",
+          "type": "Research paper",
+          "edition": "Figure 1 and sections 2–3.2",
+          "observed": "2026-12-12"
+        }
+      },
+      {
+        "setting": "1.2B model, 193B training tokens, 8× Chinchilla in this study",
+        "metric": "Mean over 10 downstream tests",
+        "baseline": "AdamW: 67.15",
+        "challenger": "Muon: 66.98",
+        "source": {
+          "title": "Fantastic Pretraining Optimizers and Where to Find Them",
+          "url": "https://arxiv.org/html/2509.02046",
+          "type": "Independent evaluation",
+          "edition": "Figure 4, Table 5 and section 4.2",
+          "observed": "2026-12-12"
+        }
+      },
+      {
+        "setting": "Reference implementation, 17.7M/33.6M language models, one A100",
+        "metric": "Time-normalized validation-loss area",
+        "baseline": "AdamW: 3.38–6.96% better than Muon",
+        "challenger": "Muon: loses on time in these language runs",
+        "source": {
+          "title": "When Does Muon Actually Win? A Paired Data-, Time-, and Tuning-Budget Benchmark",
+          "url": "https://arxiv.org/abs/2610.21555",
+          "type": "Independent evaluation",
+          "edition": "v1, October 2026; workshop preprint",
+          "observed": "2026-12-12"
+        }
+      }
+    ],
+    "test": "Fix model, data order and hardware. Give optimizers the same tuning budget, and report end-of-run quality, tokens/FLOPs to fixed loss, total GPU-hours, optimizer-step overhead and held-out task scores across seeds. If the planned workload is fine-tuning, start both arms from the same pretrained checkpoint and measure retention separately.",
+    "gap": "The studies do not establish a universal crossover, a matched multi-node wall-clock winner at frontier scale, or a recommendation for adapters on an arbitrary checkpoint."
+  }
+}

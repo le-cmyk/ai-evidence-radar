@@ -1,0 +1,80 @@
+{
+  "quiz": [
+    {
+      "prompt": "A clean born-digital PDF has selectable text and simple paragraphs. What is the first baseline?",
+      "answer": "Extract the text layer and validate its reading order.",
+      "why": "The text layer can avoid recognition errors and unnecessary computation.",
+      "distractor": "Rasterize every page and run OCR regardless of quality.",
+      "correction": "OCR is useful when text or structure is missing, not automatically for every document.",
+      "source": "https://huggingface.co/inclusionAI/DT-OCR-1.0"
+    },
+    {
+      "prompt": "DT-OCR reports 6.77 pages per second using HPS. What does this establish?",
+      "answer": "Issuer-reported aggregate serving throughput in its workload.",
+      "why": "Concurrent processing can raise aggregate throughput without lowering individual latency.",
+      "distractor": "A guaranteed 148 ms p95 response for every page.",
+      "correction": "Measure latency directly at the intended concurrency and include preprocessing.",
+      "source": "https://huggingface.co/inclusionAI/DT-OCR-1.0"
+    },
+    {
+      "prompt": "Real5 lists DT-OCR at 94.11 but its card says 94.07. What should the report do?",
+      "answer": "Show both results with their separate source and comparison scope.",
+      "why": "The sources have different reported results and the leaderboard includes other candidates.",
+      "distractor": "Silently choose the larger number and declare it best.",
+      "correction": "A different ranking or a small numerical difference does not establish a matched improvement.",
+      "source": "https://huggingface.co/datasets/PaddlePaddle/Real5-OmniDocBench/blob/main/README.md"
+    },
+    {
+      "prompt": "An invoice table continues on the next page. What should the pipeline do?",
+      "answer": "Preserve both pages and validate cross-page headers and row joins.",
+      "why": "The documented parser operates per page and does not stitch tables across pages.",
+      "distractor": "Assume cropped table recognition automatically reconstructs the complete table.",
+      "correction": "Source-linked validation is required for relationships spanning pages.",
+      "source": "https://huggingface.co/inclusionAI/DT-OCR-1.0"
+    },
+    {
+      "prompt": "A new parser increases text search recall. How can you isolate its reader effect?",
+      "answer": "Give both readers the same physical page IDs and matched input budget.",
+      "why": "A fixed evidence pool separates reading from retrieval candidate quality.",
+      "distractor": "Compare unrestricted hybrid results with a five-page text baseline.",
+      "correction": "Different page sets or budgets confound the outcome.",
+      "source": "https://arxiv.org/html/2602.17687v1"
+    },
+    {
+      "prompt": "A screen photo and a skewed scan have similar overall OCR scores. Which should you inspect?",
+      "answer": "Evaluate relevant conditions and exact sensitive fields separately.",
+      "why": "Real5 reports condition-specific reversals; average scores hide them.",
+      "distractor": "Use only the aggregate score to select a parser for both.",
+      "correction": "A slight average difference cannot guarantee accuracy of a critical invoice digit.",
+      "source": "https://huggingface.co/datasets/PaddlePaddle/Real5-OmniDocBench/blob/main/README.md"
+    }
+  ],
+  "id": "document-parsing",
+  "topic": "Retrieval",
+  "title": "When should a specialized OCR parser replace page-image reading?",
+  "need": "Document parsing turns page pixels into searchable text, table structures and formulas with page coordinates. It is not page retrieval or question answering. A scanned invoice with a rotated table needs both correct cells and the right source page; the same pipeline can fail at either stage.",
+  "baseline": "Use the native PDF text layer on clean documents; confirm reading order and table headers. For scans, test a layout detector plus specialized recognition, with a page-image fallback for charts or uncertain cells. DT-OCR-1.0 provides cropped-region recognition; full pages require PP-DocLayoutV4. MinerU 4.5 instead bundles separate layout, text, table and formula modules. Keep direct image retrieval or reading when visual cues matter and parsing cannot preserve them. Store original page IDs and region coordinates alongside normalized text so source evidence remains accessible.",
+  "limits": "DT-OCR's issuer reports 97.83 on 1,651 OmniDocBench v1.6 pages and 94.07 on its Real5 comparison, with 4.09 pages/s at concurrency 160 on one A800, or 6.77 with HPS serving. These are aggregate synchronous throughput, not per-page latency or retrieval accuracy. Only DT-OCR and PaddleOCR-VL-1.8 were evaluated in that issuer setup; other scores were imported. The Real5 leaderboard updated Dec 29 lists DT-OCR 94.11, third behind PaddleOCR-VL-1.8 (94.67) and Uzhi-OCR-Luma-3.1 (94.15). DT-OCR beats Uzhi on scanning (94.52 vs 94.16) and skew (94.64 vs 94.38), but trails it on warping, screen photos and illumination. Real5 reconstructs 1,355 pages across five acquisition conditions (6,775 images); results are benchmark scores, not exact field accuracy or independent replication of the issuer run. The card reports Apache-2.0 weights, but does not document full training data/recipe. It does not stitch tables across pages or answer chart questions. OCR can lose digits, signs and reading order. IRPAPERS found higher image candidate recall yet higher final answer alignment for text in a different-page, unequal-token setup; this cannot establish modality superiority. No independent matched end-to-end OCR-vs-image cost or accuracy test is available here.",
+  "test": "Compare native text, DT-OCR plus text index, incumbent parser (e.g. PaddleOCR-VL-1.8), image search and deduplicated fusion on the same held-out originals and corrupted variants. Match unique candidate count and final page IDs in separate retrieval and reading tests, common reader and input budget including image tokens. Measure exact identifiers, signs, units, row/column assignment, complete cross-page evidence, retrieval recall and cited answer correctness. Account for layout/recognition, preprocessing, index size, repeat-query amortization, retry rate, p95 ingestion and query latency and all-attempt cost. Review uncertain cells against images; don't infer cross-page structure from local OCR confidence. Keep the simpler route if held-out exact-field gain does not justify total cost.",
+  "verdict": "Test",
+  "evidence": "Documentation + paper",
+  "updated": "2026-12-30",
+  "sources": [
+    {
+      "title": "DT-OCR-1.0 issuer card: benchmark, serving and limitations",
+      "url": "https://huggingface.co/inclusionAI/DT-OCR-1.0"
+    },
+    {
+      "title": "Real5-OmniDocBench leaderboard and methods, Dec 29",
+      "url": "https://huggingface.co/datasets/PaddlePaddle/Real5-OmniDocBench/blob/main/README.md"
+    },
+    {
+      "title": "MinerU 4.5 local parsing components",
+      "url": "https://huggingface.co/opendatalab/MinerU-4.5_models_torch"
+    },
+    {
+      "title": "IRPAPERS, sections 4–5: retrieval and reader comparison",
+      "url": "https://arxiv.org/html/2602.17687v1"
+    }
+  ]
+}

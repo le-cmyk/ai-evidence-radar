@@ -1,0 +1,76 @@
+{
+  "quiz": [
+    {
+      "prompt": "A federated search returns a previously unknown MCP service with relevance 98. What should the orchestrator do first?",
+      "answer": "Resolve its native metadata and verify trust and authorization before any invocation.",
+      "why": "A relevance score helps rank candidates, not determine permission or integrity.",
+      "distractor": "Invoke it immediately because 98 indicates a verified and safe service.",
+      "correction": "ARD explicitly separates discovery relevance from trust and execution.",
+      "source": "https://agenticresourcediscovery.org/spec/"
+    },
+    {
+      "prompt": "A registry's two independent filters match a contributor and a compliance attestation. What is still necessary?",
+      "answer": "Check that both claims are within the same required contributor's verified manifest.",
+      "why": "Independent array-path filters may match different elements, so the two claims can originate from different contributors.",
+      "distractor": "Assume the matched contributor supplied the attestation because both filters matched.",
+      "correction": "Matching the entry is not proof of a relationship between two array elements.",
+      "source": "https://agenticresourcediscovery.org/spec/"
+    },
+    {
+      "prompt": "A publisher serves only the older well-known ARD path. A consumer reads only the AI Catalog path and finds nothing. What is wrong?",
+      "answer": "The consumer needs to resolve both well-known paths, and also consider the other advertised discovery mechanisms.",
+      "why": "A valid publisher may expose either path; the absence of one is not proof of no resources.",
+      "distractor": "The publisher cannot conform unless it puts the same file at both paths.",
+      "correction": "Serving a well-known path is optional for publishers; consumers must account for both paths.",
+      "source": "https://agenticresourcediscovery.org/spec/"
+    },
+    {
+      "prompt": "A merged federated search gives version 1.4 even though an upstream registry has version 2.0. Which explanation is possible?",
+      "answer": "The newer entry may be absent from the returned candidate pages or below an upstream cutoff.",
+      "why": "Merging selects among available results; it cannot order a version it never received.",
+      "distractor": "The protocol guarantees every upstream's latest entry is always included.",
+      "correction": "Version selection within a returned candidate set is not global freshness.",
+      "source": "https://agenticresourcediscovery.org/spec/"
+    },
+    {
+      "prompt": "Your company already has five stable authorized tools, all with known endpoints. Should it replace this setup with federated ARD immediately?",
+      "answer": "Keep the simple allowlist unless discovery across changing catalogs solves a measured problem.",
+      "why": "The extra retrieval, merging and trust checks create overhead; test the value under the same approved task and tool budget.",
+      "distractor": "Federation will always improve latency and accuracy because it is newer.",
+      "correction": "The specification defines behavior, not a universal performance gain.",
+      "source": "https://agenticresourcediscovery.org/spec/"
+    },
+    {
+      "prompt": "A team adopts AI Catalog v0.9 and advertises a signed catalog. What does that establish?",
+      "answer": "A catalog format and potential evidence about its snapshot, not permission to invoke every listed capability.",
+      "why": "The current specification is a release candidate and trust processing is separate from application authorization.",
+      "distractor": "A signed catalog automatically authorizes all downstream actions and makes the format final.",
+      "correction": "Signatures authenticate specific claims; operational access remains a separate decision.",
+      "source": "https://ai-catalog.io/spec/"
+    }
+  ],
+  "id": "agentic-resource-discovery",
+  "topic": "Agent systems",
+  "title": "When should agents search federated capability catalogs?",
+  "need": "An agent may need a supplier lookup tool it has never seen. Rather than load every service description into its prompt, publish typed capability metadata in AI Catalog and query an Agentic Resource Discovery (ARD) registry. Discovery selects candidates; MCP or A2A still executes the request.",
+  "baseline": "For a small stable allowlist, use known endpoints and local tool selection. For a changing multi-team inventory, try a curated local registry first. Federated ARD is worth testing when relevant capabilities live in separate catalogs. Publish metadata once, retrieve a ranked shortlist, inspect the native card and check policy before any invocation. Do not equate portability of a skill package with its activation in a host.",
+  "limits": "ARD v1.0 (17 Dec 2026) builds on a pinned AI Catalog entry grammar; AI Catalog's current public v0.9 is a release candidate. ARD section 5.1 requires consumers to check both well-known catalog paths; equivalent entries need reconciliation. The REST search interface combines text with structured filters. Federation can search locally, return referrals or merge upstream results. The 0–100 score describes relevance, not safety. Version merging can surface an older version when a newer one was below an upstream cutoff or on an unfetched page. The trust manifests are optional; section 4.5 leaves signing and verification to the declared framework, with exact publisher-domain authority binding for its domain-based identifiers. Two separate filters over manifest arrays can match different contributors; verify required claims belong to the same trusted contributor independently. Resolving a referral may disclose query content, so bound traversal and strip secrets. A verified identity or artifact digest still does not grant permission to act. Google reported SAP Agent Gateway integration in GA on 14 Dec, including tenant ACL setup and human confirmation. This is issuer-documented adoption, not independent evidence of recall, latency or safety. No actual cross-registry interoperability or agent invocation has been tested here.",
+  "test": "Compare a static approved tool list, one curated catalog and two federated registries on the same task set, model and candidate budget. Include same-name tools, absent capabilities, stale versions, duplicated entries, mismatched publisher and attestations, denied scope and a referral loop. Measure allowed-capability recall@k, wrong-tool rate, version correctness, discovery p95 and end-to-end accepted-task cost. Hold downstream authorization fixed; require zero unauthorized calls and record discovery separately from identity verification, consent and execution. Start with metadata-only tests on benign public or synthetic resources; never forward private queries to unknown finders.",
+  "verdict": "Test",
+  "evidence": "Official documentation",
+  "updated": "2026-12-28",
+  "sources": [
+    {
+      "title": "ARD v1.0 specification, sections 4.5–5.5 and Appendix D",
+      "url": "https://agenticresourcediscovery.org/spec/"
+    },
+    {
+      "title": "AI Catalog v0.9 release candidate specification",
+      "url": "https://ai-catalog.io/spec/"
+    },
+    {
+      "title": "Google, discovery with trust and SAP integration (14 Dec 2026)",
+      "url": "https://developers.googleblog.com/connecting-the-agentic-web-with-ard-and-ai-catalog/"
+    }
+  ]
+}

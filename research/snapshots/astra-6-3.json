@@ -1,0 +1,34 @@
+{
+  "id": "astra-6-3",
+  "topic": "Model releases",
+  "title": "GPT-6.3 Astra adds recorded audio and video",
+  "need": "OpenAI announced rollout on 11 December 2026 for paid ChatGPT and Codex plans, and the API as gpt-6.3-astra. Its listed rates are unchanged from 6.2: $8 input, $0.40 cached input, $40 output per million tokens.",
+  "baseline": "Test the model alongside the incumbent, not instead of it. For media, compare against transcripts plus sampled frames; for coding, match effort, tools and repository state. For hosted coding, add Claude Opus 5.6 and Sonnet 5.6 to the candidate pool. Anthropic's December 21 release lists $4/$20 and $2/$10 per million input/output tokens, respectively; reasoning cannot be disabled on either. Compare spend per accepted task rather than rate cards. For recorded media, verify which inputs are natively supported rather than assuming these candidates are equivalent.",
+  "limits": "In the issuer’s launch table Astra 6.3 beats Fable 5.2 on Terminal-Bench 4.1 (67.3% vs 65.8%) and trails on FrontierCode-AA 2.0 (48.4% vs 48.8%). These are issuer-reported results, not an independent rank update or evidence of live speech recognition. Anthropic's December 21 launch reports 73.0% Opus 5.6, 67.9% Sonnet 5.6 and 67.3% Astra on Terminal-Bench 4.1. Scores use highest effort where reported; equal task budgets, harnesses and latency are not established. Sonnet 5.6 is below Sonnet 5.5 (68.8%) on this benchmark in the same issuer table. The different FrontierCode variants must not be merged into one ranking. A cheaper token rate is not evidence of lower cost per successful task, particularly when reasoning length differs. DeepRSI v1.1 (Artificial Analysis, 24 Dec): on 13 private ML research tasks, one trial per model/task using Stirrup, Opus 5.6 max with default fallback scored 1987 Elo vs Astra max 1794. Token-only cost/task was $150 vs $790; GPU time is excluded. Both had up to 48 hours or 3,500 turns, not equal spend. Astra led early; Opus overtook near hour 16. Zeroing rule violations (Astra 3/13) changes the lead from 41 to 193 Elo. A narrow task win counts as much as a large one; no run-to-run variance, universal rank or equal-compute claim.",
+  "test": "Use paired code tasks with cost per accepted change, and timed audio/video questions with human-verified evidence. Keep both audio-only and video-only controls to isolate cross-modal gains. Stratify coding tasks by difficulty and run paired trials with identical starting commits, acceptance tests, permissions, tool versions, wall-clock and dollar caps. Report pass fraction, total spend per accepted change, p95 completion time and failures/retries; include a no-change outcome when none of the candidates pass. For research agents, compare fixed time and separately fixed total dollar/compute budgets, independent hidden tests, final submissions (not retrospective best checkpoints), and audit rule compliance.",
+  "verdict": "Test",
+  "evidence": "Issuer release",
+  "updated": "2026-12-26",
+  "sources": [
+    {
+      "title": "OpenAI release notes",
+      "url": "https://openai.com/index/introducing-gpt-6-3-astra/"
+    },
+    {
+      "title": "Artificial Analysis Terminal-Bench 4.1",
+      "url": "https://artificialanalysis.ai/evaluations/terminalbench-4-1"
+    },
+    {
+      "title": "Claude Opus 5.6 and Sonnet 5.6: launch, benchmarks and availability (21 Dec 2026)",
+      "url": "https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6"
+    },
+    {
+      "title": "DeepRSI v1.1 launch: long-horizon research and rule violations (24 Dec 2026)",
+      "url": "https://artificialanalysis.ai/articles/deeprsi-v1-1"
+    },
+    {
+      "title": "DeepRSI v1.1 task inventory, scoring and compute limitations",
+      "url": "https://artificialanalysis.ai/evaluations/deeprsi"
+    }
+  ]
+}

@@ -1,0 +1,147 @@
+{
+  "id": "quantization",
+  "topic": "Inference",
+  "title": "When 4-bit serving beats 8-bit, and when it loses",
+  "need": "Shrinking model weights can free memory and speed up generation, but smaller weights do not guarantee faster requests. An interactive service with one active sequence can have a different bottleneck from a busy service serving many sequences together.",
+  "baseline": "Keep the original FP16 or BF16 checkpoint as the quality control. On a GPU with native FP8, compare FP8 and INT4 AWQ at the concurrency you actually serve, not only in a single-stream demo. If you control pretraining, also compare a quantization-friendly checkpoint; weight-only AWQ and low-bit activation quantization are different interventions.",
+  "limits": "In NVIDIA's Llama 3 8B test, INT4 AWQ led FP8 at batch 1 (211.50 vs 170.75 tokens/s), but trailed at batch 32 (2,475.98 vs 3,330.85). FP8 also retained more MMLU accuracy in that test (0.649 vs 0.629; FP16 0.654). These results describe one engine, GPU, and length profile, not a universal crossover. HadaSmooth (18 Dec v1, Appendix B Tables 7–10) rotates the LM head during training and folds the transform into deployment weights. On the authors' 9B MoE at 16k steps, W8A4 per-token quantization increased cross-entropy over each BF16 checkpoint by 0.935 nat for baseline, 0.197 for HadaSmooth and 0.160 with frozen final-norm gain. Group-128 W8A4 narrows this difference (0.111 vs 0.075 vs 0.064); linear FP8 was near lossless in every arm. For the three-task zero-shot average, W8A4 improved from 35.90% to 50.24% (52.34% with frozen gain), compared with BF16 averages near 59%. The baseline with post-training online rotation and SmoothQuant reached 56.16% in a separate deployment-tier comparison, versus 55.87% for HadaSmooth with selective online rotation. Activation smoothing is not a guarantee of higher throughput or a reason to retrain an existing model. Author experiments; model-specific and not independently replicated.",
+  "test": "Replay one interactive trace and one peak-load trace. Keep the checkpoint, cache precision, prompt and output distributions, engine and GPU fixed. Compare peak memory, quality by task, time to first token, inter-token latency and requests meeting target per GPU-hour. Use the smallest format that meets quality and p95 targets on both traces. If training is controllable, compare matched checkpoints and optimized post-training alternatives at the same format, calibration, hardware and quality target. Profile actual serving, not only quantization loss or isolated kernel latency.",
+  "verdict": "Test",
+  "evidence": "Documentation + paper",
+  "updated": "2026-12-24",
+  "sources": [
+    {
+      "title": "NVIDIA: Llama 3 post-training quantization",
+      "url": "https://developer.nvidia.com/blog/post-training-quantization-of-llms-with-nvidia-nemo-and-nvidia-tensorrt-model-optimizer"
+    },
+    {
+      "title": "AWQ: Activation-aware Weight Quantization for On-Device LLM Compression and Acceleration",
+      "url": "https://proceedings.mlsys.org/paper_files/paper/2024/hash/42a452cbafa9dd64e9ba4aa95cc1ef21-Abstract-Conference.html"
+    },
+    {
+      "title": "SmoothQuant: Accurate and Efficient Post-Training Quantization for Large Language Models",
+      "url": "https://proceedings.mlr.press/v202/xiao23c.html"
+    },
+    {
+      "title": "Exploring the Trade-Offs: Quantization Methods, Task Difficulty, and Model Size in Large Language Models From Edge to Giant",
+      "url": "https://ijcai.org/proceedings/2025/902"
+    },
+    {
+      "title": "HadaSmooth v1, Appendix B Tables 7–10",
+      "url": "https://arxiv.org/html/2612.31016v1"
+    }
+  ],
+  "research": {
+    "headline": "The faster format flipped when the batch grew",
+    "task": "Choose a post-training quantization format for a real serving workload.",
+    "reviewed": "2026-12-11",
+    "summary": "INT4 AWQ reduces weight traffic and can win at low concurrency. FP8 can win when a larger batch reuses loaded weights and native lower-precision math matters more.",
+    "baseline": "FP16 or BF16 for quality; FP8 as the first compressed comparison on supported hardware.",
+    "challenger": "INT4 AWQ for weight-bandwidth or capacity limits; INT8 SmoothQuant as a separate weight-and-activation path.",
+    "sections": [
+      {
+        "heading": "What the formats actually change",
+        "body": "W4A16 stores weights in 4 bits and keeps activations in 16-bit precision. AWQ uses observed activation magnitudes to identify which input channels merit extra protection in the quantized weights. SmoothQuant instead rescales activations and weights in opposite directions before quantizing both to INT8. Neither decision sets the precision of the KV cache.",
+        "sources": [
+          {
+            "title": "AWQ: Activation-aware Weight Quantization for On-Device LLM Compression and Acceleration",
+            "url": "https://proceedings.mlsys.org/paper_files/paper/2024/hash/42a452cbafa9dd64e9ba4aa95cc1ef21-Abstract-Conference.html",
+            "type": "Research paper",
+            "edition": "MLSys 2024",
+            "observed": "2026-12-11"
+          },
+          {
+            "title": "SmoothQuant: Accurate and Efficient Post-Training Quantization for Large Language Models",
+            "url": "https://proceedings.mlr.press/v202/xiao23c.html",
+            "type": "Research paper",
+            "edition": "ICML 2023",
+            "observed": "2026-12-11"
+          }
+        ]
+      },
+      {
+        "heading": "Why the crossover is plausible",
+        "body": "At low batch, successive decode steps repeatedly read large weight matrices with little reuse per step, so smaller weights can matter most. At higher batch, more tokens share those reads and arithmetic speed can matter more. FP8 can use native low-precision matrix math on an H100; W4A16 still pays for unpacking or dequantization in the chosen kernel. This is a mechanism consistent with the results, not an isolated causal measurement.",
+        "sources": [
+          {
+            "title": "NVIDIA: Llama 3 post-training quantization",
+            "url": "https://developer.nvidia.com/blog/post-training-quantization-of-llms-with-nvidia-nemo-and-nvidia-tensorrt-model-optimizer",
+            "type": "Documentation",
+            "edition": "Tables 1–3; TensorRT-LLM 0.12.0",
+            "observed": "2026-12-11"
+          },
+          {
+            "title": "AWQ: Activation-aware Weight Quantization for On-Device LLM Compression and Acceleration",
+            "url": "https://proceedings.mlsys.org/paper_files/paper/2024/hash/42a452cbafa9dd64e9ba4aa95cc1ef21-Abstract-Conference.html",
+            "type": "Research paper",
+            "edition": "MLSys 2024",
+            "observed": "2026-12-11"
+          }
+        ]
+      },
+      {
+        "heading": "A quality result that does not transfer",
+        "body": "The IJCAI 2025 evaluation found the quality gap between INT8 SmoothQuant and FP8 was much larger on Llama 3.1 405B than on smaller models. The practical implication is to test the exact checkpoint and difficult slices instead of treating all 8-bit methods as interchangeable. On a long-context service isolate KV precision and log quality separately from memory savings.",
+        "sources": [
+          {
+            "title": "Exploring the Trade-Offs: Quantization Methods, Task Difficulty, and Model Size in Large Language Models From Edge to Giant",
+            "url": "https://ijcai.org/proceedings/2025/902",
+            "type": "Independent evaluation",
+            "edition": "IJCAI 2025, section 5.2",
+            "observed": "2026-12-11"
+          },
+          {
+            "title": "SmoothQuant: Accurate and Efficient Post-Training Quantization for Large Language Models",
+            "url": "https://proceedings.mlr.press/v202/xiao23c.html",
+            "type": "Research paper",
+            "edition": "ICML 2023",
+            "observed": "2026-12-11"
+          }
+        ]
+      }
+    ],
+    "measurements": [
+      {
+        "setting": "Llama 3 8B, one H100 80 GB; TensorRT-LLM 0.12.0; 2,048 input / 512 output tokens",
+        "metric": "Throughput, batch 1",
+        "baseline": "FP8: 170.75 tokens/s",
+        "challenger": "INT4 AWQ: 211.50 tokens/s",
+        "source": {
+          "title": "NVIDIA: Llama 3 post-training quantization",
+          "url": "https://developer.nvidia.com/blog/post-training-quantization-of-llms-with-nvidia-nemo-and-nvidia-tensorrt-model-optimizer",
+          "type": "Documentation",
+          "edition": "Tables 1–3; TensorRT-LLM 0.12.0",
+          "observed": "2026-12-11"
+        }
+      },
+      {
+        "setting": "Llama 3 8B, one H100 80 GB; TensorRT-LLM 0.12.0; 2,048 input / 512 output tokens",
+        "metric": "Throughput, batch 32",
+        "baseline": "FP8: 3,330.85 tokens/s",
+        "challenger": "INT4 AWQ: 2,475.98 tokens/s",
+        "source": {
+          "title": "NVIDIA: Llama 3 post-training quantization",
+          "url": "https://developer.nvidia.com/blog/post-training-quantization-of-llms-with-nvidia-nemo-and-nvidia-tensorrt-model-optimizer",
+          "type": "Documentation",
+          "edition": "Tables 1–3; TensorRT-LLM 0.12.0",
+          "observed": "2026-12-11"
+        }
+      },
+      {
+        "setting": "Llama 3 8B; FP16 reference 0.654; separate evaluation from serving throughput",
+        "metric": "MMLU accuracy",
+        "baseline": "FP8: 0.649",
+        "challenger": "INT4 AWQ: 0.629",
+        "source": {
+          "title": "NVIDIA: Llama 3 post-training quantization",
+          "url": "https://developer.nvidia.com/blog/post-training-quantization-of-llms-with-nvidia-nemo-and-nvidia-tensorrt-model-optimizer",
+          "type": "Documentation",
+          "edition": "Tables 1–3; TensorRT-LLM 0.12.0",
+          "observed": "2026-12-11"
+        }
+      }
+    ],
+    "test": "Replay one interactive trace and one peak-load trace. Keep the checkpoint, cache precision, prompt and output distributions, engine and GPU fixed. Compare peak memory, quality by task, time to first token, inter-token latency and requests meeting target per GPU-hour. Use the smallest format that meets quality and p95 targets on both traces.",
+    "gap": "No matched production trace, Apple Silicon result, or long-context winner follows from this H100 comparison. KV precision is an independent setting."
+  }
+}
