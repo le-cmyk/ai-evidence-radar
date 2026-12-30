@@ -1,0 +1,1 @@
+{"times": [0.0, 6.37, 14.32], "lines": ["A small robot is trying to dock. With each move, it closes half the distance its sensor reports.", "Give that sensor a constant error of eight centimeters. Eventually the robot thinks it's arrived, even though it's in the wrong place.", "An independent measurement can reveal what the robot's own feedback loop can't see."]}
