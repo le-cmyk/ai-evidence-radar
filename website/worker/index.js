@@ -309,6 +309,7 @@ const schema={type:'object',additionalProperties:false,required:['dossier'],prop
  quiz:quizSchema,research:researchSchema,id:{type:'string',description:'Stable lowercase topic ID: use existing dossier ID for updates'},topic:{type:'string',enum:groups},title:{type:'string'},need:{type:'string',description:'Define the need and the technology in plain English'},baseline:{type:'string',description:'Incumbent, challenger and scenario where each wins'},limits:{type:'string',description:'Matched evidence, numbers and limitations; no private data'},test:{type:'string',description:'Falsifiable decision test'},verdict:{type:'string',enum:verdicts},evidence:{type:'string',enum:evidenceKinds},updated:{type:'string',description:'English review date YYYY-MM-DD'},sources:{type:'array',minItems:2,maxItems:8,items:{type:'object',required:['title','url'],properties:{title:{type:'string'},url:{type:'string'}}}}
 }}}};
 const toolsList=[{name:'list_radar_dossiers',description:'Lists public AI Evidence Radar dossiers and their stable IDs. Read before editing.',inputSchema:{type:'object',properties:{}}},{name:'read_radar_dossier',description:'Gets the current complete public dossier by stable ID.',inputSchema:{type:'object',required:['id'],properties:{id:{type:'string'}}}},{name:'publish_radar_dossier',description:'Owner-only: add or replace one public, externally sourced English research dossier. Does not publish private workspace material. Requires owner’s standing publication authorization.',inputSchema:schema}];
+toolsList.push(...kgToolSpecs);
 const rpc=(id,result)=>Response.json({jsonrpc:'2.0',id,result});
 const mcpText=(id,x,error=false)=>rpc(id,{content:[{type:'text',text:JSON.stringify(x)}],...(error?{isError:true}:{})});
 async function mcp(req,env){
@@ -327,6 +328,7 @@ async function mcp(req,env){
  if(params.name==='read_radar_dossier'&&typeof args.id==='string'&&/^[a-z0-9][a-z0-9-]{1,63}$/.test(args.id)){
    const d=await dossier(env,args.id);if(d?._history)delete d._history;return mcpText(id,d||{error:'Unknown dossier'},!d);
  }
+ if(kgToolSpecs.some(t=>t.name===params.name)){const value=await kgCall(params.name,args,env);return rpc(id,{structuredContent:value,content:[{type:'text',text:JSON.stringify(value)}],...(!value.ok?{isError:true}:{})})}
  if(params.name!=='publish_radar_dossier')return mcpText(id,{error:'Unknown tool or invalid arguments'},true);
  const actor=req.headers.get('oai-authenticated-user-email')?.trim().toLowerCase();
  const editable=(env.RADAR_OWNER_EMAILS??'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean);
@@ -359,6 +361,13 @@ export default {async fetch(req,env={}){
  if(u.pathname==='/client.js')return new Response(client,{headers:{'Content-Type':'text/javascript'}});
  if(u.pathname==='/mcp')return await mcp(req,env);
  if(req.method!=='GET'&&req.method!=='HEAD')return new Response('Method not allowed',{status:405});
+ if(u.pathname.startsWith('/api/knowledge/')||u.pathname==='/knowledge'){
+  const q=u.searchParams,op=u.pathname.split('/').pop(),args={};for(const k of ['query','kind','topic','id'])if(q.has(k))args[k]=q.get(k);for(const k of ['limit','depth'])if(q.has(k))args[k]=Number(q.get(k));if(q.has('edge_types'))args.edge_types=q.get('edge_types').split(',');
+  const names={search:'search_radar_knowledge',read:'read_radar_knowledge',neighbors:'neighbors_radar_knowledge'};
+  let value;if(u.pathname==='/knowledge'){if(args.id)value=await kgCall(names.read,{id:args.id},env);else if(args.query)value=await kgCall(names.search,args,env);else value=null;const response=knowledgeView(u,value);return req.method==='HEAD'?new Response(null,response):response;}
+  if(!Object.hasOwn(names,op))return Response.json(kgError('unknown knowledge endpoint'),{status:404});
+  value=await kgCall(names[op],args,env);const response=Response.json(value,{status:!value.ok?400:value.status==='not_found'?404:200,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});return req.method==='HEAD'?new Response(null,response):response;
+ }
  if(u.pathname.startsWith('/voice/'))return recording(req,u.pathname);
  const match=u.pathname.match(/^\/topic\/([a-z0-9][a-z0-9-]{1,63})$/);
  const entries=u.pathname==='/method'?[]:await index(env,!match);

@@ -20,6 +20,7 @@ const parts=[
  scoped(await read('research.mjs'),'research,benchmarkSnapshots,releaseCatalog'),
  strip(await read('styles.mjs')),
  strip(await read('views.mjs')),
+ strip(await read('knowledge.mjs')),
  strip(await read('index.js'))
 ];
 await writeFile(new URL('dist/server/index.js',root),parts.join('\n'));

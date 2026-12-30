@@ -1,7 +1,7 @@
 import {research,benchmarkSnapshots,releaseCatalog} from './research.mjs';
 import {styles} from './styles.mjs';
 
-const navItems = [['/','Research'], ['/coverage','Coverage'], ['/releases','Releases'], ['/benchmarks','Benchmarks'], ['/method','Method']];
+const navItems = [['/','Research'], ['/coverage','Coverage'], ['/releases','Releases'], ['/benchmarks','Benchmarks'], ['/method','Method'], ['/knowledge','Knowledge']];
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
 const uncheckedSources=new Set([
  "https://docs.vllm.ai/en/stable/features/automatic_prefix_caching/",
@@ -102,4 +102,17 @@ export function renderView(url,entries,groups,verdicts,evidenceKinds){
  const match=url.pathname.match(/^\/topic\/([a-z0-9][a-z0-9-]{1,63})$/);
  const d=match&&entries.find(r=>r.id===match[1]);
  return d?topicView(d,entries,url):layout('Page not found',heroView('404','Page not found','The requested dossier is unavailable.')+contentView(link('/#topics','Search the research reference')),'',404);
+}
+
+// Accessible human entry point for the exact same derived knowledge API.
+function knowledgeView(u,value){
+ const q=u.searchParams.get('query')||'';
+ const form='<form action="/knowledge" method="get" class="filters"><label>Find evidence<input name="query" maxlength="300" value="'+esc(q)+'" placeholder="Model, method, metric or evidence ID"></label><button>Search</button></form>';
+ const docs='<p>AI agents: use <code>search_radar_knowledge</code>, <code>read_radar_knowledge</code>, or <code>neighbors_radar_knowledge</code> at /mcp. JSON endpoints: /api/knowledge/search?query=…, /api/knowledge/read?id=…, /api/knowledge/neighbors?id=… .</p><p>Matches and graph edges locate evidence; they are not scientific proof. Read original sources and limitations.</p>';
+ let results='';
+ if(value&&!value.ok)results=paragraph(value.error);
+ else if(value?.status==='not_found'||value?.status==='no_match')results=paragraph('No matching public evidence found.');
+ else if(value?.results)results=value.results.map(n=>'<article class="record"><span class="meta">'+esc(n.kind+' · '+(n.reviewed||'undated'))+'</span><h3>'+link('/knowledge?id='+encodeURIComponent(n.id),n.title)+'</h3>'+paragraph(n.excerpt||n.scope||'')+'<small>'+esc(n.id)+'</small></article>').join('')+(value.truncated?paragraph('Showing the first '+value.results.length+' matches. Refine your query.'):'');
+ else if(value?.node){const n=value.node;results='<article class="record"><h2>'+esc(n.title)+'</h2>'+paragraph(n.scope||n.evidence_type||n.kind)+paragraph(n.text||'')+(n.limitations?sectionView('Limitations',paragraph(n.limitations)):'')+(n.kind==='source'&&kgSafeSource({url:n.url,title:n.title})?paragraph(n.edition||'Edition not specified')+'<p>'+link(n.url,'Open original source')+'</p>':'')+(n.citations?.length?sourceList(n.citations):'')+'<p>'+link('/api/knowledge/neighbors?id='+encodeURIComponent(n.id),'Inspect typed graph neighbors (JSON)')+'</p></article>'}
+ return layout('Knowledge',heroView('Evidence graph','Search the evidence','Find exact evidence, provenance and relationships without inventing new claims.')+contentView(form+docs+results),'/knowledge',value?.status==='not_found'?404:200);
 }
