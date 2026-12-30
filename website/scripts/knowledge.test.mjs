@@ -33,3 +33,12 @@ test('metadata-only hosted brief fetched in full; private history and extra cita
  const d=(await mcp('read_radar_knowledge',{id:'dossier:test-brief'},env)).structuredContent;assert.equal(d.node.citations[0].url,'https://example.org/research#table');assert.ok(!JSON.stringify(d).includes('never expose'));
  record.need='revised evidence';const revised=(await mcp('read_radar_knowledge',{id:'dossier:test-brief'},env)).structuredContent;assert.notEqual(revised.node.revision_fingerprint,d.node.revision_fingerprint);
 });
+test('invalid public queries do not read storage and long excerpts expose the match',async()=>{
+ let reads=0;
+ const record={id:'late-metric',topic:'Retrieval',title:'Long record',need:'A'.repeat(650)+' UniqueMetric 56.7 and explicit caveat',baseline:'Baseline',limits:'Limit',test:'Proposed',verdict:'Test',evidence:'Original research',updated:'2026-12-30',sources:[]};
+ const env={RADAR:{async list(){reads++;return {objects:[{key:'dossiers/late-metric.json',customMetadata:{id:'late-metric',title:record.title}}],truncated:false}},async get(k){reads++;return k==='dossiers/late-metric.json'?{json:async()=>record}:null}}};
+ for(const [name,args] of [['search_radar_knowledge',{query:'x'.repeat(301)}],['read_radar_knowledge',{id:''}],['neighbors_radar_knowledge',{id:'dossier:late-metric',depth:3}]])assert.equal((await mcp(name,args,env)).isError,true);
+ assert.equal(reads,0);
+ const x=(await mcp('search_radar_knowledge',{query:'UniqueMetric 56.7',kind:'dossier'},env)).structuredContent.results[0];
+ assert.equal(x.id,'dossier:late-metric');assert.match(x.excerpt,/UniqueMetric 56.7/);assert.equal(x.excerpt_truncated,true);assert.ok(x.excerpt_offset>0);
+});

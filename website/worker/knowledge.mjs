@@ -24,7 +24,7 @@ function kgBuild(records,lessonRecords=[],fallback={},fields=[]){
  for(const d of [...records].sort((a,b)=>kgLex(a.id,b.id))){
   if(!d||typeof d.id!=='string'||typeof d.title!=='string')continue;
   const id='dossier:'+d.id,r=d.research||(Object.hasOwn(fallback,d.id)?fallback[d.id]:null),sources=Array.isArray(d.sources)?d.sources:[];
-  const meta={revision_fingerprint:kgFingerprint(JSON.stringify([d.title,d.need,d.baseline,d.limits,d.test,d.verdict,d.evidence,d.updated,sources.map(kgCitation),r?.reviewed])),topic:kgText(d.topic),reviewed:kgText(d.updated),verdict:kgText(d.verdict),evidence_type:kgText(d.evidence),url:'/topic/'+d.id};
+  const meta={revision_fingerprint:kgFingerprint(JSON.stringify([d.title,d.need,d.baseline,d.limits,d.test,d.verdict,d.evidence,d.updated,sources.map(kgCitation),r?{headline:r.headline,reviewed:r.reviewed,summary:r.summary,sections:(r.sections||[]).map(x=>[x.heading,x.body,(x.sources||[]).map(kgCitation)]),measurements:(r.measurements||[]).map(x=>[x.setting,x.metric,x.baseline,x.challenger,x.source?kgCitation(x.source):null]),test:r.test,gap:r.gap}:null])),topic:kgText(d.topic),reviewed:kgText(d.updated),verdict:kgText(d.verdict),evidence_type:kgText(d.evidence),url:'/topic/'+d.id};
   put({id,kind:'dossier',title:d.title,text:[d.need,d.baseline,d.limits,d.test].filter(Boolean).join('\n'),...meta,need:kgText(d.need),baseline:kgText(d.baseline),limitations:kgText(d.limits),test:kgText(d.test),research_reviewed:kgText(r?.reviewed)||null,citations:[]});
   if(meta.topic)edge(id,topic(meta.topic),'belongs_to');
   for(const s of sources){const c=cite(id,s);if(c)nodes.get(id).citations.push(c)}
@@ -56,6 +56,12 @@ function kgCompact(n,chars=650){
 }
 function kgError(error){return {ok:false,schema_version:KG_VERSION,error}}
 function kgResult(g,body){return {ok:true,schema_version:KG_VERSION,coverage:{nodes:g.nodes.size,edges:g.edges.length,dossiers:g.dossier_count,lessons:g.lesson_count},...body}}
+function kgExcerpt(text,terms){
+ const full=kgText(text),lower=full.normalize('NFKC').toLowerCase();if(full.length<=500)return {excerpt:full,excerpt_truncated:false};
+ const positions=terms.map(t=>lower.indexOf(t)).filter(i=>i>=0);
+ let start=0,best=-1;for(const p of [0,...positions.map(i=>Math.max(0,i-100))]){const count=positions.filter(i=>i>=p&&i<p+450).length;if(count>best){best=count;start=p}}
+ start=Math.min(start,Math.max(0,full.length-500));return {excerpt:full.slice(start,start+500),excerpt_truncated:true,excerpt_offset:start};
+}
 function kgSearch(g,args={}){
  const q=typeof args.query==='string'?args.query.trim():'';
  if(!q||q.length>300)return kgError('query must be 1–300 characters');
@@ -79,20 +85,20 @@ function kgSearch(g,args={}){
   scored.push({n,score,matched});
  }
  scored.sort((a,b)=>b.score-a.score||kgLex(a.n.id,b.n.id));
- const matches=scored.slice(0,limit).map(x=>({id:x.n.id,kind:x.n.kind,title:x.n.title,record_id:x.n.record_id||null,url:x.n.url||null,topic:x.n.topic||null,reviewed:x.n.reviewed||null,scope:x.n.scope||null,evidence_type:x.n.evidence_type||null,score:+x.score.toFixed(3),matched_terms:x.matched,query_terms:terms.length,excerpt:kgText(x.n.text).slice(0,500),citations:(x.n.citations||[]).map(s=>({url:s.url,edition:s.edition,observed:s.observed})).slice(0,4)}));
+ const matches=scored.slice(0,limit).map(x=>({id:x.n.id,kind:x.n.kind,title:x.n.title,record_id:x.n.record_id||null,url:x.n.url||null,topic:x.n.topic||null,reviewed:x.n.reviewed||null,scope:x.n.scope||null,evidence_type:x.n.evidence_type||null,score:+x.score.toFixed(3),matched_terms:x.matched,query_terms:terms.length,...kgExcerpt(x.n.text,terms),citations:(x.n.citations||[]).map(s=>({url:s.url,edition:s.edition,observed:s.observed})).slice(0,4)}));
  return kgResult(g,{method:'exact-weighted-lexical',status:matches.length?'matches':'no_match',total_matches:scored.length,truncated:scored.length>limit,results:matches,notice:'Relevance is not proof. Inspect the node, source and limitations.'});
 }
 function kgRead(g,args={}){
- if(typeof args.id!=='string'||args.id.length>2048)return kgError('invalid node id');
+ if(typeof args.id!=='string'||!args.id.trim()||args.id.length>2048)return kgError('invalid node id');
  const n=g.nodes.get(args.id);
  return n?kgResult(g,{status:'found',node:n}):kgResult(g,{status:'not_found',node:null});
 }
 function kgNeighbors(g,args={}){
- if(typeof args.id!=='string'||args.id.length>2048)return kgError('invalid node id');
- if(!g.nodes.has(args.id))return kgResult(g,{status:'not_found',nodes:[],edges:[]});
+ if(typeof args.id!=='string'||!args.id.trim()||args.id.length>2048)return kgError('invalid node id');
  const depth=args.depth??1,limit=args.limit??16;
  if(!Number.isInteger(depth)||depth<1||depth>2||!Number.isInteger(limit)||limit<1||limit>24)return kgError('depth 1–2 and limit 1–24 required');
  if(args.edge_types!==undefined&&(!Array.isArray(args.edge_types)||args.edge_types.length>kgEdges.length||args.edge_types.some(t=>!kgEdges.includes(t))))return kgError('invalid edge_types');
+ if(!g.nodes.has(args.id))return kgResult(g,{status:'not_found',nodes:[],edges:[]});
  const selected=new Set([args.id]);let frontier=[args.id],truncated=false;const found=[];
  for(let i=0;i<depth;i++){
   const next=[];
@@ -118,6 +124,10 @@ async function kgLive(env){
 async function kgCall(name,args,env){
  const spec=kgToolSpecs.find(t=>t.name===name);
  if(!spec||!args||typeof args!=='object'||Array.isArray(args)||Object.keys(args).some(k=>!Object.hasOwn(spec.inputSchema.properties,k)))return kgError('unknown or invalid arguments');
+ // Validate without expensive storage reads, including on malformed public requests.
+ const empty={nodes:new Map(),edges:[],dossier_count:0,lesson_count:0};
+ const checked=name==='search_radar_knowledge'?kgSearch(empty,args):name==='read_radar_knowledge'?kgRead(empty,args):kgNeighbors(empty,args);
+ if(!checked.ok)return checked;
  const g=await kgLive(env);
  return name==='search_radar_knowledge'?kgSearch(g,args):name==='read_radar_knowledge'?kgRead(g,args):kgNeighbors(g,args);
 }
