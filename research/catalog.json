@@ -78,6 +78,13 @@
       "verdict": "Test"
     },
     {
+      "id": "agent-memory-fidelity",
+      "topic": "Agent systems",
+      "title": "When should an agent revisit a source instead of trusting memory?",
+      "updated": "2026-12-30",
+      "verdict": "Test"
+    },
+    {
       "id": "agentic-resource-discovery",
       "topic": "Agent systems",
       "title": "When should agents search federated capability catalogs?",

@@ -1,0 +1,224 @@
+{
+  "quiz": [
+    {
+      "prompt": "A summary correctly identifies an invoice but omits which tax year its amount belongs to. What should the agent do?",
+      "answer": "Inspect the relevant row/page and verify the year.",
+      "why": "Finding a file does not establish the requested field relationship.",
+      "distractor": "Answer from the summary's relevance score.",
+      "correction": "A relevance score cannot repair absent evidence.",
+      "source": "https://arxiv.org/html/2612.42665v1"
+    },
+    {
+      "prompt": "The same-backbone accuracy increases from 55.8% to 61.4%. What is the absolute improvement?",
+      "answer": "5.6 percentage points.",
+      "why": "Subtract the reported percentages: 61.4 − 55.8.",
+      "distractor": "5.6 percent relative improvement.",
+      "correction": "Relative improvement divides the difference by 55.8.",
+      "source": "https://arxiv.org/html/2612.42665v1"
+    },
+    {
+      "prompt": "Why is the no-escalation result with fewer unsupported claims insufficient as a win?",
+      "answer": "It also answers fewer questions correctly and recovers less supporting evidence.",
+      "why": "A low unsupported rate can coexist with omissions and abstention.",
+      "distractor": "The lowest unsupported rate alone proves the best system.",
+      "correction": "Evaluate supported recall and correctness alongside it.",
+      "source": "https://arxiv.org/html/2612.42665v1"
+    },
+    {
+      "prompt": "Reuse reduces perception time on a media-heavy sequence. Does this imply the same end-to-end gain?",
+      "answer": "No; other reasoning and tool costs remain.",
+      "why": "Total elapsed time includes more than perception.",
+      "distractor": "Yes; perception improvement equals total speedup.",
+      "correction": "Measure the full workload separately.",
+      "source": "https://arxiv.org/html/2612.42665v1"
+    },
+    {
+      "prompt": "A document is revised after a memory observation was cached. What should be checked?",
+      "answer": "Current source version and whether the observation still applies.",
+      "why": "An earlier observation may accurately describe an outdated file.",
+      "distractor": "Use the old observation because its vector similarity is high.",
+      "correction": "Similarity does not establish freshness.",
+      "source": "https://arxiv.org/html/2612.42665v1"
+    },
+    {
+      "prompt": "Why report factual retention and profiling separately?",
+      "answer": "They require different evidence and reasoning.",
+      "why": "One retrieves specific supported facts; the other synthesizes patterns over time.",
+      "distractor": "They are interchangeable measures of file lookup.",
+      "correction": "The benchmark defines distinct tasks with different failure modes.",
+      "source": "https://arxiv.org/abs/2604.01221"
+    }
+  ],
+  "research": {
+    "headline": "A retrieved file is not yet evidence for a precise claim",
+    "task": "Choose a memory representation and a source-inspection policy for multimodal assistants.",
+    "reviewed": "2026-12-30",
+    "summary": "Use coarse observations to route a question, not to certify details they could not encode. Test whether the extra inspection pays off for the actual workload.",
+    "baseline": "Text extraction with semantic retrieval and refinement; always reopen for difficult evidence.",
+    "challenger": "Multiple representation fidelities with claim-level eligibility, support checking and budgeted source inspection.",
+    "sections": [
+      {
+        "heading": "Mechanism: separate routing from evidence",
+        "body": "For an invoice question, an extracted text string might contain the correct amount but associate it with the wrong month. Store a pointer to the cell, row, page or time span as well as the value. Before answering, evaluate whether the observation can establish the requested type of fact and whether the specific evidence is sufficient. Reopen the source region when either check fails. Use a source version or hash to invalidate stale observations.",
+        "sources": [
+          {
+            "title": "FileMem: Remembering Personal Files at the Right Level of Detail",
+            "url": "https://arxiv.org/html/2612.42665v1",
+            "type": "Research paper",
+            "edition": "v1, 26 Dec 2026",
+            "observed": "2026-12-30"
+          }
+        ]
+      },
+      {
+        "heading": "Counterexample: always inspecting is not free",
+        "body": "For a typed invoice date, structured extraction may already preserve all required detail. Re-reading an entire PDF or running a vision model adds no necessary evidence in that case. When a photograph or a recording contains the detail, however, a coarse caption is only a routing hint. Test repeated and first-time questions separately; reuse savings depend on whether queries revisit overlapping media.",
+        "sources": [
+          {
+            "title": "FileMem: Remembering Personal Files at the Right Level of Detail",
+            "url": "https://arxiv.org/html/2612.42665v1",
+            "type": "Research paper",
+            "edition": "v1, 26 Dec 2026",
+            "observed": "2026-12-30"
+          },
+          {
+            "title": "HippoCamp: Benchmarking Contextual Agents on Personal Computers",
+            "url": "https://arxiv.org/abs/2604.01221",
+            "type": "Research paper",
+            "edition": "1 Apr 2026",
+            "observed": "2026-12-30"
+          }
+        ]
+      },
+      {
+        "heading": "What the benchmark does and does not show",
+        "body": "HippoCamp covers 42.4 GB and 581 questions across three profiles, with factual retrieval and user profiling as different tasks. Do not extrapolate an aggregate to every user corpus or infer that a smaller model always beats hosted models. Compare the same backbone and budget, examine the error distribution, and evaluate a new held-out corpus.",
+        "sources": [
+          {
+            "title": "HippoCamp: Benchmarking Contextual Agents on Personal Computers",
+            "url": "https://arxiv.org/abs/2604.01221",
+            "type": "Research paper",
+            "edition": "1 Apr 2026",
+            "observed": "2026-12-30"
+          },
+          {
+            "title": "FileMem: Remembering Personal Files at the Right Level of Detail",
+            "url": "https://arxiv.org/html/2612.42665v1",
+            "type": "Research paper",
+            "edition": "v1, 26 Dec 2026",
+            "observed": "2026-12-30"
+          }
+        ]
+      },
+      {
+        "heading": "A deployable decision rule to evaluate",
+        "body": "Maintain a claim record with source locator, source version, modality, representation fidelity and support status. Use a bounded inspection queue. If the exact supporting region remains unavailable or the budget is exhausted, return an explicit unknown rather than convert the summary into a fact. Repeated queries should reuse only evidence that remains valid and applicable. This is a proposed implementation pattern, not a measured deployment.",
+        "sources": [
+          {
+            "title": "FileMem: Remembering Personal Files at the Right Level of Detail",
+            "url": "https://arxiv.org/html/2612.42665v1",
+            "type": "Research paper",
+            "edition": "v1, 26 Dec 2026",
+            "observed": "2026-12-30"
+          },
+          {
+            "title": "HippoCamp: Benchmarking Contextual Agents on Personal Computers",
+            "url": "https://arxiv.org/abs/2604.01221",
+            "type": "Research paper",
+            "edition": "1 Apr 2026",
+            "observed": "2026-12-30"
+          }
+        ]
+      }
+    ],
+    "measurements": [
+      {
+        "setting": "HippoCamp factual task, Qwen3.8-27B",
+        "metric": "File F1",
+        "baseline": "58.0",
+        "challenger": "65.6",
+        "source": {
+          "title": "FileMem: Remembering Personal Files at the Right Level of Detail",
+          "url": "https://arxiv.org/html/2612.42665v1",
+          "type": "Research paper",
+          "edition": "v1, 26 Dec 2026",
+          "observed": "2026-12-30"
+        }
+      },
+      {
+        "setting": "Same comparison",
+        "metric": "Answer accuracy",
+        "baseline": "55.8%",
+        "challenger": "61.4%",
+        "source": {
+          "title": "FileMem: Remembering Personal Files at the Right Level of Detail",
+          "url": "https://arxiv.org/html/2612.42665v1",
+          "type": "Research paper",
+          "edition": "v1, 26 Dec 2026",
+          "observed": "2026-12-30"
+        }
+      },
+      {
+        "setting": "Same comparison",
+        "metric": "Unsupported claims",
+        "baseline": "11.7%",
+        "challenger": "4.9%",
+        "source": {
+          "title": "FileMem: Remembering Personal Files at the Right Level of Detail",
+          "url": "https://arxiv.org/html/2612.42665v1",
+          "type": "Research paper",
+          "edition": "v1, 26 Dec 2026",
+          "observed": "2026-12-30"
+        }
+      },
+      {
+        "setting": "521 factual questions",
+        "metric": "Mean elapsed time",
+        "baseline": "2.8 min",
+        "challenger": "3.4 min",
+        "source": {
+          "title": "FileMem: Remembering Personal Files at the Right Level of Detail",
+          "url": "https://arxiv.org/html/2612.42665v1",
+          "type": "Research paper",
+          "edition": "v1, 26 Dec 2026",
+          "observed": "2026-12-30"
+        }
+      },
+      {
+        "setting": "235 media-heavy questions, same policy; reuse ablation",
+        "metric": "Perception wall time",
+        "baseline": "7.86 h (no reuse)",
+        "challenger": "5.76 h (reuse)",
+        "source": {
+          "title": "FileMem: Remembering Personal Files at the Right Level of Detail",
+          "url": "https://arxiv.org/html/2612.42665v1",
+          "type": "Research paper",
+          "edition": "v1, 26 Dec 2026",
+          "observed": "2026-12-30"
+        }
+      }
+    ],
+    "test": "Build a synthetic and held-out file workload with duplicate filenames, amended invoices, conflicting dates, repeated and disjoint audio clips. Match the model, candidate pool and fixed budgets. Report per-modality answer accuracy, supported recall, abstention, exact citation, p95 latency and cost including indexing. Keep the ordinary extractor if inspection gains do not justify its costs.",
+    "gap": "No independent replication or deployment test is established by this review. Validate permission-scoped retrieval, source invalidation, inspection latency and storage growth before using it for sensitive records."
+  },
+  "id": "agent-memory-fidelity",
+  "topic": "Agent systems",
+  "title": "When should an agent revisit a source instead of trusting memory?",
+  "need": "A file summary can locate an invoice or a recording but omit the exact amount, date or speaker needed to answer. Distinguish finding the right file from proving a particular claim. Revisit only the relevant region when the cached representation is insufficient.",
+  "baseline": "Start with structured extraction and ordinary retrieval for exact fields. A flat memory store is useful for stable facts and quick recall. FileMem uses several levels of representation, checks whether each can support the requested fact, then inspects a source selectively. It is worth testing for recurring multimodal questions with costly perception, not every text lookup.",
+  "limits": "FileMem v1 reports a controlled Qwen3.8-27B comparison on HippoCamp: File F1 rises 58.0 to 65.6, answer accuracy 55.8% to 61.4%, and unsupported claims fall 11.7% to 4.9%. Removing escalation cuts accuracy to 43.2%, despite 3.9% unsupported claims. Mean query latency increases from 2.8 to 3.4 minutes (521 questions). Reuse saves 26.7% of perception time on one media-heavy 235-question sequence, roughly 9% of overall time; negligible reuse on two other profiles. The largest error category is missed retrieval (28.4% of incorrect answers). These are author-reported results, not production SLA or independent replication.",
+  "test": "Hold the model, candidate index, source versions and dollar/time budget fixed. Compare flat memory, selective inspection, and always reopening the source. Split by modality, recurrence, and stale-document changes. Measure exact field/date/region correctness, evidence sufficiency, abstention, recall, p50/p95 latency, storage and total cost. Reject a change that improves correctness only by refusing more answers or imposing unacceptable latency.",
+  "verdict": "Test",
+  "evidence": "Original research",
+  "updated": "2026-12-30",
+  "sources": [
+    {
+      "title": "FileMem: Remembering Personal Files at the Right Level of Detail",
+      "url": "https://arxiv.org/html/2612.42665v1"
+    },
+    {
+      "title": "HippoCamp: Benchmarking Contextual Agents on Personal Computers",
+      "url": "https://arxiv.org/abs/2604.01221"
+    }
+  ]
+}
