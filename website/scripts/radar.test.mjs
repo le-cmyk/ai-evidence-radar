@@ -119,7 +119,8 @@ test('conditional writes prevent two concurrent updates silently overwriting',as
 test('tool schema preserves original required fields and tool names',async()=>{
  const response=await request('/mcp',{}, {method:'POST',body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/list'})});
  const tools=(await response.json()).result.tools;
- assert.deepEqual(tools.map(t=>t.name),['list_radar_dossiers','read_radar_dossier','publish_radar_dossier']);
+ assert.deepEqual(tools.map(t=>t.name),['list_radar_dossiers','read_radar_dossier','publish_radar_dossier','search_radar_knowledge','read_radar_knowledge','neighbors_radar_knowledge']);
+ for(const name of ['search_radar_knowledge','read_radar_knowledge','neighbors_radar_knowledge'])assert.equal(tools.find(t=>t.name===name).annotations.readOnlyHint,true);
  const object=tools[2].inputSchema.properties.dossier;
  assert.deepEqual(object.required,['id','topic','title','need','baseline','limits','test','verdict','evidence','updated','sources']);assert.ok(!object.required.includes('research'));assert.ok(object.properties.research);
 });
