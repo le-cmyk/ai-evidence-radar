@@ -541,4 +541,6 @@ article section{scroll-margin-top:86px}
 @media(min-width:981px) and (max-width:1250px){#regions{bottom:94px}#journal{bottom:158px}}
 @media(max-width:750px){#dock button{padding-inline:10px;font-size:13px}#dock a{display:none}}
 @media(max-height:500px){.hunting~#regions{display:none}}
+
+@media (max-width: 380px){body:has(#ocean) nav a{padding:7px 5px;gap:3px}body:has(#ocean) nav a svg{width:17px;height:17px}}
 `;

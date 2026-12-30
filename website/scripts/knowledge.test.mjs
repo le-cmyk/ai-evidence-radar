@@ -42,3 +42,5 @@ test('invalid public queries do not read storage and long excerpts expose the ma
  const x=(await mcp('search_radar_knowledge',{query:'UniqueMetric 56.7',kind:'dossier'},env)).structuredContent.results[0];
  assert.equal(x.id,'dossier:late-metric');assert.match(x.excerpt,/UniqueMetric 56.7/);assert.equal(x.excerpt_truncated,true);assert.ok(x.excerpt_offset>0);
 });
+
+test('knowledge search is discoverable from the main world and library',async()=>{for(const path of ['/','/library','/topic/graph-rag','/learn/attention'])assert.match(await (await request(path)).text(),/href="\/knowledge"/);});
