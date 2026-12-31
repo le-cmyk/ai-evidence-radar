@@ -106,6 +106,13 @@
       "verdict": "Test"
     },
     {
+      "id": "kv-cache-quantization",
+      "topic": "Inference",
+      "title": "When does two-bit KV-cache compression help real serving?",
+      "updated": "2026-12-31",
+      "verdict": "Test"
+    },
+    {
       "id": "quantization",
       "topic": "Inference",
       "title": "When 4-bit serving beats 8-bit, and when it loses",
