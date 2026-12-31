@@ -1,0 +1,195 @@
+{
+  "quiz": [
+    {
+      "prompt": "A service has adequate VRAM but strict first-token latency. Should a 6.91× larger cache automatically win?",
+      "answer": "No; compare matched-load latency.",
+      "why": "Capacity and latency are different metrics.",
+      "distractor": "Yes; capacity measures response time.",
+      "correction": "A larger pool allows more sequences, not necessarily faster requests.",
+      "source": "https://arxiv.org/html/2612.44913v1"
+    },
+    {
+      "prompt": "What should change when testing KV precision?",
+      "answer": "The attention-state encoding, keeping weights fixed.",
+      "why": "Isolate one intervention to attribute effects.",
+      "distractor": "The model checkpoint and GPU too.",
+      "correction": "Changing the entire stack confounds the test.",
+      "source": "https://docs.vllm.ai/en/stable/features/quantization/quantized_kvcache/"
+    },
+    {
+      "prompt": "A benchmark compares different maximum batch sizes. What should be added?",
+      "answer": "An equal-batch comparison.",
+      "why": "Matched load separates speed from increased concurrency.",
+      "distractor": "Only a larger maximum batch.",
+      "correction": "Peak throughput alone cannot answer interactive performance.",
+      "source": "https://arxiv.org/html/2612.44913v1"
+    },
+    {
+      "prompt": "What is missing for a chat application with heavily reused prompts?",
+      "answer": "A warm-prefix experiment.",
+      "why": "Shared-prefix reuse changes prefill demand.",
+      "distractor": "Another cold maximum-batch run only.",
+      "correction": "A cold test cannot characterize warm requests.",
+      "source": "https://arxiv.org/html/2612.44913v1"
+    },
+    {
+      "prompt": "What is the right comparison for KVBits versus KV-Kashin?",
+      "answer": "Same checkpoint, hardware, workload and quality targets.",
+      "why": "Different architectures and workloads can dominate results.",
+      "distractor": "Compare headline compression ratios across papers.",
+      "correction": "A larger compression ratio is not a matched serving result.",
+      "source": "https://arxiv.org/html/2612.40502v1"
+    },
+    {
+      "prompt": "Can the authors' H200 results establish production performance on another accelerator?",
+      "answer": "No; run the target stack and workload.",
+      "why": "Kernel support and workload determine actual performance.",
+      "distractor": "Yes; compression ratios transfer directly.",
+      "correction": "Author results are evidence for the reported setup only.",
+      "source": "https://arxiv.org/html/2612.44913v1"
+    }
+  ],
+  "research": {
+    "headline": "More cached tokens do not guarantee a faster response",
+    "task": "Select cache precision for a long-context service.",
+    "reviewed": "2026-12-31",
+    "summary": "Separate memory capacity, equal-load latency, peak throughput, and accuracy. Each can move in a different direction.",
+    "baseline": "BF16 quality control; FP8 where supported, with prefix reuse measured independently.",
+    "challenger": "KV-Kashin represents keys using two sign planes and packed gains (2.125 bits per element at dimension 128). The author implementation scores compressed keys directly.",
+    "sections": [
+      {
+        "heading": "What is being compressed?",
+        "body": "Weight quantization changes parameter storage. KV quantization changes memory that accumulates during inference. FP8 is an available comparison in vLLM. A system can also compress cross-layer state with a learned codec, as in KVBits. Compare these under the same serving conditions.",
+        "sources": [
+          {
+            "title": "vLLM quantized KV cache",
+            "url": "https://docs.vllm.ai/en/stable/features/quantization/quantized_kvcache/",
+            "type": "Documentation",
+            "edition": "Stable documentation, accessed 31 Dec 2026",
+            "observed": "2026-12-31"
+          },
+          {
+            "title": "The 2KB Token (KVBits)",
+            "url": "https://arxiv.org/html/2612.40502v1",
+            "type": "Research paper",
+            "edition": "v1, 24 Dec 2026",
+            "observed": "2026-12-31"
+          }
+        ]
+      },
+      {
+        "heading": "Capacity versus responsiveness",
+        "body": "An encoding tax is paid before generation; lower decode traffic can pay it back on longer outputs. A larger cache pool also permits more concurrency. Whether either effect is useful depends on the request distribution and the ability to reuse prefixes.",
+        "sources": [
+          {
+            "title": "KV-Kashin",
+            "url": "https://arxiv.org/html/2612.44913v1",
+            "type": "Research paper",
+            "edition": "v1, 28 Dec 2026; Tables 2, 21 and section 6",
+            "observed": "2026-12-31"
+          }
+        ]
+      },
+      {
+        "heading": "A production decision",
+        "body": "A first-token-sensitive application should set a delay budget before optimizing tokens per second. Use a cold and warm replay, then test long outputs and difficult retrieval separately. Do not extrapolate between GPU kernels or checkpoints.",
+        "sources": [
+          {
+            "title": "KV-Kashin",
+            "url": "https://arxiv.org/html/2612.44913v1",
+            "type": "Research paper",
+            "edition": "v1, 28 Dec 2026; Tables 2, 21 and section 6",
+            "observed": "2026-12-31"
+          },
+          {
+            "title": "vLLM quantized KV cache",
+            "url": "https://docs.vllm.ai/en/stable/features/quantization/quantized_kvcache/",
+            "type": "Documentation",
+            "edition": "Stable documentation, accessed 31 Dec 2026",
+            "observed": "2026-12-31"
+          }
+        ]
+      }
+    ],
+    "measurements": [
+      {
+        "setting": "Qwen3-8B; H200; SGLang; cold max batch; 32K/1024",
+        "metric": "KV pool capacity",
+        "baseline": "BF16 577,125 tokens",
+        "challenger": "KV-Kashin 3,987,864 tokens",
+        "source": {
+          "title": "KV-Kashin",
+          "url": "https://arxiv.org/html/2612.44913v1",
+          "type": "Research paper",
+          "edition": "v1, 28 Dec 2026; Tables 2, 21 and section 6",
+          "observed": "2026-12-31"
+        }
+      },
+      {
+        "setting": "Same cold maximum-load setting",
+        "metric": "Wall-clock output throughput",
+        "baseline": "BF16 275.0 tok/s",
+        "challenger": "KV-Kashin 366.6 tok/s",
+        "source": {
+          "title": "KV-Kashin",
+          "url": "https://arxiv.org/html/2612.44913v1",
+          "type": "Research paper",
+          "edition": "v1, 28 Dec 2026; Tables 2, 21 and section 6",
+          "observed": "2026-12-31"
+        }
+      },
+      {
+        "setting": "32K/512; equal batch 16; cold",
+        "metric": "Time to first token",
+        "baseline": "BF16 11.89 s",
+        "challenger": "KV-Kashin 15.02 s",
+        "source": {
+          "title": "KV-Kashin",
+          "url": "https://arxiv.org/html/2612.44913v1",
+          "type": "Research paper",
+          "edition": "v1, 28 Dec 2026; Tables 2, 21 and section 6",
+          "observed": "2026-12-31"
+        }
+      },
+      {
+        "setting": "32K/512; equal batch 16; cold",
+        "metric": "Throughput",
+        "baseline": "FP8 227.7 tok/s",
+        "challenger": "KV-Kashin 209.7 tok/s",
+        "source": {
+          "title": "KV-Kashin",
+          "url": "https://arxiv.org/html/2612.44913v1",
+          "type": "Research paper",
+          "edition": "v1, 28 Dec 2026; Tables 2, 21 and section 6",
+          "observed": "2026-12-31"
+        }
+      }
+    ],
+    "test": "Repeat on the actual workload at equal load and equal memory; include warm prefixes and failure slices.",
+    "gap": "No independent reproduction, no matched comparison with KVBits, and no demonstrated warm-prefix support for this implementation."
+  },
+  "id": "kv-cache-quantization",
+  "topic": "Inference",
+  "title": "When does two-bit KV-cache compression help real serving?",
+  "need": "Long-context generation retains attention keys and values for earlier tokens. A KV quantizer reduces the storage of that state, not the model weights. The practical decision is whether more simultaneous long requests justify encoding overhead and any quality loss.",
+  "baseline": "Compare BF16 and supported FP8 KV at equal request loads. Test low-bit KV only if cache capacity or decode bandwidth is limiting. Keep prefix reuse enabled in a separate warm workload. A learned shared cross-layer cache such as KVBits is another intervention, not directly comparable across different models or GPUs.",
+  "limits": "KV-Kashin v1, Table 2: on Qwen3-8B, one H200, fixed 68% memory fraction, the KV pool grows 6.91× versus BF16; maximum 32K batch rises 17→64. Cold maximum-batch generation throughput rises 275.0→366.6 tokens/s, while steady decoding rises 436.8→985.5. At matched batch 16 (32K input/512 output), first-token delay worsens 11.89→15.02 s; FP8 delivers 227.7 tokens/s versus 209.7 for KV-Kashin. Live RULER-13 scores: BF16 91.84%, FP8 90.61%, KV-Kashin 90.39%. The implementation lacks warm radix reuse, fused kernels target head sizes 64/128, and 64K needle retrieval on GPT-OSS-20B loses 23.6 points versus BF16. Author preprint, not an independently reproduced production result.",
+  "test": "Use identical prompts, model, hardware, memory limit, arrival trace and output budget. Run at a fixed batch first, then compare maximum feasible load. Repeat with cold and shared prefixes; measure p95 first-token delay, inter-token latency, completed requests per hour and task accuracy on retrieval, copying and reasoning. Reject a configuration if it misses the service's quality or latency threshold despite higher cache capacity.",
+  "verdict": "Test",
+  "evidence": "Original research",
+  "updated": "2026-12-31",
+  "sources": [
+    {
+      "title": "KV-Kashin",
+      "url": "https://arxiv.org/html/2612.44913v1"
+    },
+    {
+      "title": "vLLM quantized KV cache",
+      "url": "https://docs.vllm.ai/en/stable/features/quantization/quantized_kvcache/"
+    },
+    {
+      "title": "The 2KB Token (KVBits)",
+      "url": "https://arxiv.org/html/2612.40502v1"
+    }
+  ]
+}
