@@ -113,6 +113,13 @@
       "verdict": "Test"
     },
     {
+      "id": "mcp-trust-boundaries",
+      "topic": "Safety & reliability",
+      "title": "MCP trust boundaries: patching is necessary, not sufficient",
+      "updated": "2027-01-01",
+      "verdict": "Use when applicable"
+    },
+    {
       "id": "quantization",
       "topic": "Inference",
       "title": "When 4-bit serving beats 8-bit, and when it loses",
