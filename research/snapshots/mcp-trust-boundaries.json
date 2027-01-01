@@ -1,0 +1,206 @@
+{
+  "quiz": [
+    {
+      "prompt": "Your clients share persisted OAuth logins from 4.2.11. Is changing the installed version enough?",
+      "answer": "Upgrade all sharing clients and migrate old logins; reauthenticate.",
+      "why": "The persistent store is part of the affected state.",
+      "distractor": "Upgrade one client and retain every previous login.",
+      "correction": "A partial upgrade does not perform the credential migration.",
+      "source": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-fv6q-rxqh-729h"
+    },
+    {
+      "prompt": "Does this OAuth report imply default in-memory storage is affected?",
+      "answer": "No; the specific advisory concerns persistent storage.",
+      "why": "Scope matters when selecting a remediation.",
+      "distractor": "Yes; every storage mode is proven vulnerable.",
+      "correction": "A scoped exception does not prove all other security properties.",
+      "source": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-fv6q-rxqh-729h"
+    },
+    {
+      "prompt": "Can a trusted system prompt replace client-side isolation when consuming remote schemas?",
+      "answer": "No; patch and isolate the client.",
+      "why": "The problem crosses a framework-level execution boundary.",
+      "distractor": "Yes; tell the model to ignore suspicious text.",
+      "correction": "Model behavior cannot enforce all runtime boundaries.",
+      "source": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-c2xp-w798-5c6j"
+    },
+    {
+      "prompt": "Which branch is listed as affected by the session ownership issue?",
+      "answer": "FastMCP 4.1.2 through releases before 4.2.11.",
+      "why": "Each advisory has its own version scope.",
+      "distractor": "Every 3.x and 4.x release.",
+      "correction": "The 3.x branch is outside this advisory.",
+      "source": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-6hqr-xhrp-282v"
+    },
+    {
+      "prompt": "Should experimental CodeMode resource reads be treated as free of the call budget?",
+      "answer": "No; the release counts them toward the call limit.",
+      "why": "The release expands both capability access and accounting.",
+      "distractor": "Yes; only ordinary tool invocations count.",
+      "correction": "A reduced network round-trip count does not remove authorization requirements.",
+      "source": "https://github.com/PrefectHQ/fastmcp/releases/tag/v4.2.12"
+    },
+    {
+      "prompt": "Should a patched package alone establish trust in every remote server?",
+      "answer": "No; separately validate permissions, session isolation and client privileges.",
+      "why": "A patch addresses a defined failure, not the whole trust architecture.",
+      "distractor": "Yes; patch level proves arbitrary remote content is safe.",
+      "correction": "Maintain authorization and independent controls.",
+      "source": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-c2xp-w798-5c6j"
+    }
+  ],
+  "research": {
+    "headline": "Three separate trust failures require three different controls",
+    "task": "Choose an MCP integration architecture and upgrade procedure that keeps authenticated identities, schemas and tool permissions separate.",
+    "reviewed": "2027-01-01",
+    "summary": "FastMCP 4.2.12 is the December 28 release; users of affected older 3.x and 4.x branches should follow the corresponding advisories. A security upgrade is not evidence that arbitrary MCP servers, shared stores or execution sandboxes are trustworthy.",
+    "baseline": "Inventory package versions, deployment mode and credential storage. Keep client/server environments isolated, explicit authorization checks and per-user boundaries.",
+    "challenger": "Patched versions and credential-store migration, followed by a synthetic regression suite. Treat newly expanded CodeMode capabilities as separate permissions.",
+    "sections": [
+      {
+        "heading": "1. Persistent OAuth credential lifecycle",
+        "body": "The December 28 advisory identifies an incomplete earlier correction in 4.2.11 and 3.4.17: persisted refresh credentials lacked adequate issuer-related binding. Upgrade to 4.2.12 or 3.4.18, including clients sharing storage, clear stale persisted logins and authenticate again as advised. If exposure is suspected, revoke credentials with the issuing authorization service. The in-memory default is not implicated by this specific report; that is not a universal security guarantee.",
+        "sources": [
+          {
+            "title": "OAuth persistent storage advisory, GHSA-fv6q-rxqh-729h",
+            "url": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-fv6q-rxqh-729h",
+            "type": "Documentation",
+            "edition": "2026-12-28",
+            "observed": "2027-01-01"
+          }
+        ]
+      },
+      {
+        "heading": "2. Tool schemas are external input",
+        "body": "The December 22 schema advisory covers fastmcp versions from 2.10.0 below 3.4.17 and from 4.0.0a1 below 4.2.11. It reports unintended execution when untrusted server schema material crosses into conversion logic. The affected 2.x range has no listed patched 2.x release. Upgrade the clients and proxies which process these inputs, restrict privileges and reject untrusted services by default. A model's prompt instructions are not a substitute for process isolation.",
+        "sources": [
+          {
+            "title": "Untrusted schema advisory, GHSA-c2xp-w798-5c6j",
+            "url": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-c2xp-w798-5c6j",
+            "type": "Documentation",
+            "edition": "2026-12-22",
+            "observed": "2027-01-01"
+          }
+        ]
+      },
+      {
+        "heading": "3. Session ownership must follow authentication",
+        "body": "A separate report covers FastMCP 4.1.2 through versions before 4.2.11; the main risk involves authenticated stateless transports with session-specific state. The repair associates state with authenticated identity, rather than assuming a supplied session identifier authorizes access. The 3.x branch is not affected by this particular advisory. Test with separate synthetic users and verify authorization on every protected operation.",
+        "sources": [
+          {
+            "title": "Session isolation advisory, GHSA-6hqr-xhrp-282v",
+            "url": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-6hqr-xhrp-282v",
+            "type": "Documentation",
+            "edition": "2026-12-22",
+            "observed": "2027-01-01"
+          }
+        ]
+      },
+      {
+        "heading": "4. Capability expansion and migration",
+        "body": "The 4.2.12 release now rejects FastAPI-only dependency declarations when registered directly as FastMCP tools; use the framework's supported dependency mechanism for authenticated identity. Experimental CodeMode expands access to resources and prompts, and its max_tool_calls budget includes those operations. Restrict access independently of the round-trip budget; compare end-to-end latency, permission coverage and denial behavior under matched tasks.",
+        "sources": [
+          {
+            "title": "FastMCP release 4.2.12",
+            "url": "https://github.com/PrefectHQ/fastmcp/releases/tag/v4.2.12",
+            "type": "Documentation",
+            "edition": "2026-12-28",
+            "observed": "2027-01-01"
+          }
+        ]
+      },
+      {
+        "heading": "5. What to verify before approving an integration",
+        "body": "Record versions and component roles, the identity provider, token-storage/migration status, transport mode, permitted resources, tool call limits and log redaction. Check that the least-privilege user completes legitimate tasks and cannot read another synthetic user's state. Keep security checks independent of usefulness, token savings or latency improvements. Recheck maintainer advisories after future releases.",
+        "sources": [
+          {
+            "title": "OAuth persistent storage advisory, GHSA-fv6q-rxqh-729h",
+            "url": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-fv6q-rxqh-729h",
+            "type": "Documentation",
+            "edition": "2026-12-28",
+            "observed": "2027-01-01"
+          },
+          {
+            "title": "Untrusted schema advisory, GHSA-c2xp-w798-5c6j",
+            "url": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-c2xp-w798-5c6j",
+            "type": "Documentation",
+            "edition": "2026-12-22",
+            "observed": "2027-01-01"
+          },
+          {
+            "title": "Session isolation advisory, GHSA-6hqr-xhrp-282v",
+            "url": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-6hqr-xhrp-282v",
+            "type": "Documentation",
+            "edition": "2026-12-22",
+            "observed": "2027-01-01"
+          },
+          {
+            "title": "FastMCP release 4.2.12",
+            "url": "https://github.com/PrefectHQ/fastmcp/releases/tag/v4.2.12",
+            "type": "Documentation",
+            "edition": "2026-12-28",
+            "observed": "2027-01-01"
+          }
+        ]
+      }
+    ],
+    "measurements": [
+      {
+        "setting": "Maintainer advisory; persistent OAuth storage; version threshold, not a performance result",
+        "metric": "Affected incomplete-fix releases versus patched releases",
+        "baseline": "4.2.11 and 3.4.17",
+        "challenger": "4.2.12 and 3.4.18, plus credential migration",
+        "source": {
+          "title": "OAuth persistent storage advisory, GHSA-fv6q-rxqh-729h",
+          "url": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-fv6q-rxqh-729h",
+          "type": "Documentation",
+          "edition": "2026-12-28",
+          "observed": "2027-01-01"
+        }
+      },
+      {
+        "setting": "Maintainer advisory; session isolation; FastMCP 4.x",
+        "metric": "Affected and corrected version boundary",
+        "baseline": ">=4.1.2, <4.2.11",
+        "challenger": "4.2.11 (later supported patch preferred)",
+        "source": {
+          "title": "Session isolation advisory, GHSA-6hqr-xhrp-282v",
+          "url": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-6hqr-xhrp-282v",
+          "type": "Documentation",
+          "edition": "2026-12-22",
+          "observed": "2027-01-01"
+        }
+      }
+    ],
+    "test": "Use harmless local fixtures with two identities and isolated credential stores; assert authorization and session separation, validate supported dependency registration, verify clean login after migrating storage, and test resource/tool allowlists and budget limits. Capture accepted legitimate operations and expected-denial outcomes separately. Reject if any required isolation check fails.",
+    "gap": "No independent exploit reproduction, deployment benchmark or formal security proof was performed. The advisories have different affected versions and configurations; do not generalize to every MCP SDK or deployment. CodeMode efficiency is a separate performance question."
+  },
+  "id": "mcp-trust-boundaries",
+  "topic": "Safety & reliability",
+  "title": "MCP trust boundaries: patching is necessary, not sufficient",
+  "need": "An MCP integration lets a model discover and invoke external capabilities. The client, remote server, identity provider and local execution environment have distinct trust boundaries. December FastMCP advisories show why tool discovery, authentication and session isolation must be tested separately from model behavior.",
+  "baseline": "For an existing FastMCP deployment, start with a maintained patched branch, least-privilege capabilities and isolated user sessions. For persistent OAuth storage, migrate credentials rather than relying on a package upgrade alone. For untrusted servers, isolate the client and review the exposed capabilities. CodeMode may reduce round trips, but does not itself prove isolation.",
+  "limits": "The maintainers report three distinct issues: untrusted schemas (GHSA-c2xp-w798-5c6j), session ownership (GHSA-6hqr-xhrp-282v), and stored OAuth credential binding (GHSA-fv6q-rxqh-729h). Version 4.2.12 / 3.4.18 addresses the latter incomplete fix; persistent credential stores may require reauthentication. Default in-memory storage is outside that specific OAuth advisory. These are maintainer advisories, not independent production penetration tests.",
+  "test": "In a disposable test environment with synthetic users, credentials and harmless tools, verify dependency versions across clients and servers, migrate stored logins, validate distinct identities and resource permissions, and assert that unauthorized requests fail closed. Compare patched behavior with a supported baseline. Do not test against third-party systems or production credentials.",
+  "verdict": "Use when applicable",
+  "evidence": "Official documentation",
+  "updated": "2027-01-01",
+  "sources": [
+    {
+      "title": "OAuth persistent storage advisory, GHSA-fv6q-rxqh-729h",
+      "url": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-fv6q-rxqh-729h"
+    },
+    {
+      "title": "Untrusted schema advisory, GHSA-c2xp-w798-5c6j",
+      "url": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-c2xp-w798-5c6j"
+    },
+    {
+      "title": "Session isolation advisory, GHSA-6hqr-xhrp-282v",
+      "url": "https://github.com/PrefectHQ/fastmcp/security/advisories/GHSA-6hqr-xhrp-282v"
+    },
+    {
+      "title": "FastMCP release 4.2.12",
+      "url": "https://github.com/PrefectHQ/fastmcp/releases/tag/v4.2.12"
+    }
+  ]
+}
