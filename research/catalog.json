@@ -127,6 +127,13 @@
       "verdict": "Test"
     },
     {
+      "id": "streaming-asr-language-gates",
+      "topic": "Audio & video",
+      "title": "Language coverage is not live-caption coverage",
+      "updated": "2027-01-01",
+      "verdict": "Test"
+    },
+    {
       "id": "training-optimizers",
       "topic": "Fine-tuning",
       "title": "Do Muon’s training savings survive a real time budget?",
