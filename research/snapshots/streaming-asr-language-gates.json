@@ -1,0 +1,263 @@
+{
+  "quiz": [
+    {
+      "prompt": "A French-only caption app passes an explicit French language hint to Qwen Audio 4 streaming. What should it expect under the documented SDK contract?",
+      "answer": "Final sentence results only; test auto mode separately before relying on partials.",
+      "why": "Language recognition and intermediate-result eligibility are different API capabilities.",
+      "distractor": "Partial captions must work because French appears in the recognition-language list.",
+      "correction": "A broad language count does not establish incremental streaming for every hint.",
+      "source": "https://www.alibabacloud.com/help/en/model-studio/qwen-audio-asr-streaming-websocket-sdk-python"
+    },
+    {
+      "prompt": "A customer requires EU deployment. Frankfurt lists Qwen Audio 4 ASR for files. What does that establish about streaming v4?",
+      "answer": "Nothing by itself; check the streaming-specific region list, which lists v3.0 there.",
+      "why": "File and streaming endpoints have distinct availability.",
+      "distractor": "All versions and modes are interchangeable in the same region.",
+      "correction": "Check the precise model ID, mode and region before deployment.",
+      "source": "https://help.aliyun.com/en/model-studio/real-time-speech-recognition-user-guide"
+    },
+    {
+      "prompt": "An archive requires speaker labels and transcript refinement. Can both features be enabled together on Qwen Audio 4 streaming?",
+      "answer": "No, the documented configuration excludes combining them; live diarization also requires access.",
+      "why": "The guide says labels may be absent and the two modes are mutually exclusive.",
+      "distractor": "Enable both and assume every final sentence has a speaker label.",
+      "correction": "Treat unknown labels explicitly and choose which requirement has priority.",
+      "source": "https://help.aliyun.com/en/model-studio/real-time-speech-recognition-user-guide"
+    },
+    {
+      "prompt": "At the stated Singapore tariff, what does 60 billable minutes of Qwen Audio 4 streaming cost before other charges?",
+      "answer": "$0.18 (3,600 seconds multiplied by $0.00005).",
+      "why": "The rate is specified per second, so 60 minutes contains 3,600 seconds.",
+      "distractor": "$0.003 because the per-minute figure is the hourly charge.",
+      "correction": "Use the actual billable duration, not wall-clock session length.",
+      "source": "https://www.alibabacloud.com/help/en/model-studio/model-pricing/"
+    },
+    {
+      "prompt": "The Qwen audio stream ends with a long silent period. Which duration is excluded from the vendor's documented v4 streaming billing rule?",
+      "answer": "Silence after the last detected sentence.",
+      "why": "Leading and intermediate silence are included in the billed span.",
+      "distractor": "All silence, including pauses between two sentences.",
+      "correction": "Do not assume voice activity automatically removes all silent audio from charges.",
+      "source": "https://www.alibabacloud.com/help/en/model-studio/model-pricing/"
+    },
+    {
+      "prompt": "Voxtral's release advertises sub-500 ms realtime latency and on-demand flushing. What can a team conclude?",
+      "answer": "The capabilities justify a matched replay trial, not a universal p95 stable-word latency claim.",
+      "why": "A release claim is not a distribution of measured viewer-visible latency.",
+      "distractor": "Every French caption will be correct and stable within 500 ms.",
+      "correction": "Measure correctness, revisions, delay and finalization on identical clips.",
+      "source": "https://docs.mistral.ai/resources/release-notes/2026-12-21-voxtral-3-1-audio-family"
+    }
+  ],
+  "research": {
+    "headline": "Choose a streaming ASR endpoint by language, result mode and deployment region",
+    "task": "Select an ASR service for live multilingual captions or meeting notes",
+    "reviewed": "2027-01-01",
+    "summary": "Qwen Audio 4 adds optional speaker attribution and a low published streaming rate, but the documented French-hint path provides final-only text. Retain the existing French streaming control until matched replay demonstrates a usable alternative.",
+    "baseline": "Voxtral Mini Transcribe Realtime 3.1, public preview December 21, with measured delay/flush settings, or the verified incumbent.",
+    "challenger": "qwen-audio-4-asr-streaming, December 30 release entry, in a supported region.",
+    "sections": [
+      {
+        "heading": "Start with the product requirement",
+        "body": "A caption reader needs useful words before the utterance finishes. A meeting archive can wait for finalized sentences. First token, stable correct word, and sentence finalization are distinct timestamps. The original live-ASR dossier describes why a fast provisional caption is not necessarily a good caption. Do not use overall recognition-language counts as a proxy for any of these latencies.",
+        "sources": [
+          {
+            "title": "Alibaba Cloud speech recognition model overview",
+            "url": "https://docs.modelstudio.console.alibabacloud.com/en/model-studio/asr-model",
+            "type": "Documentation",
+            "edition": "Model selection and languages",
+            "observed": "2027-01-01"
+          },
+          {
+            "title": "Mistral realtime transcription workflow",
+            "url": "https://docs.mistral.ai/studio/audio/speech-to-text",
+            "type": "Documentation",
+            "edition": "Speech to Text overview",
+            "observed": "2027-01-01"
+          }
+        ]
+      },
+      {
+        "heading": "A language-specific capability gate",
+        "body": "The vendor overview lists 153 recognized languages. The SDK parameter language_hints has a narrower contract for v4: explicit language selection outside the seven documented partial-result languages gives only finalized results. For French-only sessions that is a concrete integration constraint, regardless of final transcript accuracy. Leaving hints unset enables language detection, but this does not establish French partial behavior. Mixed-language and other client behavior require replay. Treat a missing interim event as failure if the requirement is live text, not as zero milliseconds latency.",
+        "sources": [
+          {
+            "title": "Alibaba Cloud speech recognition model overview",
+            "url": "https://docs.modelstudio.console.alibabacloud.com/en/model-studio/asr-model",
+            "type": "Documentation",
+            "edition": "Qwen-Audio-ASR-Streaming model coverage",
+            "observed": "2027-01-01"
+          },
+          {
+            "title": "Qwen streaming Python SDK: language hints and result modes",
+            "url": "https://www.alibabacloud.com/help/en/model-studio/qwen-audio-asr-streaming-websocket-sdk-python",
+            "type": "Documentation",
+            "edition": "Request parameters: language_hints, intermediate_result_enabled",
+            "observed": "2027-01-01"
+          }
+        ]
+      },
+      {
+        "heading": "Speaker labels and editing are separate capabilities",
+        "body": "The December 30 release entry introduces live speaker attribution, but the user guide restricts it to invited accounts. Speaker labels can be missing from finalized sentences; a text-refinement option is mutually exclusive with diarization. If using an attributed transcript for meeting notes, report unknown speakers rather than guessing and evaluate label errors separately from word errors. If the application only needs words for downstream retrieval, a cheaper unlabelled path may suffice.",
+        "sources": [
+          {
+            "title": "Alibaba Cloud Model Studio release history, 30 December 2026",
+            "url": "https://docs.modelstudio.console.alibabacloud.com/en/model-studio/newly-released-models",
+            "type": "Issuer announcement",
+            "edition": "2026-12-30 entry",
+            "observed": "2027-01-01"
+          },
+          {
+            "title": "Qwen real-time speech recognition: regions and speaker attribution",
+            "url": "https://help.aliyun.com/en/model-studio/real-time-speech-recognition-user-guide",
+            "type": "Documentation",
+            "edition": "Real-time speaker diarization and text refinement",
+            "observed": "2027-01-01"
+          }
+        ]
+      },
+      {
+        "heading": "Region and price can reverse the decision",
+        "body": "The listed Singapore rate corresponds to $0.18 per 60 billable minutes; the published Mistral standard realtime 3.1 rate corresponds to $0.48 per 60 minutes. That arithmetic is not a real workload cost comparison: Qwen counts initial and inter-sentence silence but not silence after the last detected sentence, and endpoint eligibility, retries, network distance and regional processing must be checked. Frankfurt's v4 non-streaming model is not evidence of v4 streaming availability there. For a product constrained to EU processing, first verify the exact permitted endpoints and their data-processing terms.",
+        "sources": [
+          {
+            "title": "Qwen real-time speech recognition: regions and speaker attribution",
+            "url": "https://help.aliyun.com/en/model-studio/real-time-speech-recognition-user-guide",
+            "type": "Documentation",
+            "edition": "Model versions by region",
+            "observed": "2027-01-01"
+          },
+          {
+            "title": "Alibaba Model Studio streaming ASR prices",
+            "url": "https://www.alibabacloud.com/help/en/model-studio/model-pricing/",
+            "type": "Documentation",
+            "edition": "Qwen-Audio-ASR-Streaming billing rule and rates",
+            "observed": "2027-01-01"
+          },
+          {
+            "title": "Mistral audio pricing",
+            "url": "https://docs.mistral.ai/inference/pricing?currency=usd",
+            "type": "Documentation",
+            "edition": "Audio models pricing (USD)",
+            "observed": "2027-01-01"
+          }
+        ]
+      },
+      {
+        "heading": "Choose the incumbent, then measure the challenger",
+        "body": "Voxtral Realtime 3.1 is a hosted preview with explicit flushing and advertised latency below 500 ms. This is not an independent measurement of stable visible words. For both services, hold replay timing, sample format, audio content and revision policy constant. Use a held-out test set with names, phone-like synthetic numbers, pauses, noise and overlapping voices. Collect cost and errors on actual accepted outputs, not on emitted fragments. A final-only system can pass an archive threshold but fail the live caption threshold; route it only to the workload it meets.",
+        "sources": [
+          {
+            "title": "Mistral Voxtral 3.1 public preview, 21 December 2026",
+            "url": "https://docs.mistral.ai/resources/release-notes/2026-12-21-voxtral-3-1-audio-family",
+            "type": "Issuer announcement",
+            "edition": "21 December 2026 public preview",
+            "observed": "2027-01-01"
+          },
+          {
+            "title": "Mistral Voxtral Mini Transcribe Realtime 3.1",
+            "url": "https://docs.mistral.ai/models/voxtral-mini-transcribe-realtime-3-1",
+            "type": "Documentation",
+            "edition": "Realtime 3.1 model page",
+            "observed": "2027-01-01"
+          },
+          {
+            "title": "Qwen streaming Python SDK: language hints and result modes",
+            "url": "https://www.alibabacloud.com/help/en/model-studio/qwen-audio-asr-streaming-websocket-sdk-python",
+            "type": "Documentation",
+            "edition": "SDK result modes",
+            "observed": "2027-01-01"
+          }
+        ]
+      }
+    ],
+    "measurements": [
+      {
+        "setting": "Qwen Audio 4 streaming Python SDK, explicitly hinted language; documented result availability, not performance",
+        "metric": "Intermediate text eligibility",
+        "baseline": "English or Portuguese: supported",
+        "challenger": "French: final results only",
+        "source": {
+          "title": "Qwen streaming Python SDK: language hints and result modes",
+          "url": "https://www.alibabacloud.com/help/en/model-studio/qwen-audio-asr-streaming-websocket-sdk-python",
+          "type": "Documentation",
+          "edition": "Request parameters: language_hints",
+          "observed": "2027-01-01"
+        }
+      },
+      {
+        "setting": "Qwen Audio 4 streaming, Singapore international tariff, 60 billable minutes",
+        "metric": "Published charge (not measured total usage)",
+        "baseline": "$0.00005 per second",
+        "challenger": "$0.18 per 60 billable minutes (calculated)",
+        "source": {
+          "title": "Alibaba Model Studio streaming ASR prices",
+          "url": "https://www.alibabacloud.com/help/en/model-studio/model-pricing/",
+          "type": "Documentation",
+          "edition": "Streaming ASR tariff and duration rule",
+          "observed": "2027-01-01"
+        }
+      },
+      {
+        "setting": "Voxtral Mini Transcribe Realtime 3.1, standard USD tariff",
+        "metric": "Published charge (not matched quality)",
+        "baseline": "$0.008 per minute",
+        "challenger": "$0.48 per 60 minutes (calculated)",
+        "source": {
+          "title": "Mistral audio pricing",
+          "url": "https://docs.mistral.ai/inference/pricing?currency=usd",
+          "type": "Documentation",
+          "edition": "Audio model pricing",
+          "observed": "2027-01-01"
+        }
+      }
+    ],
+    "test": "Run matched real-time replay with Qwen French hint/auto, English hint/auto and multilingual clips; use the existing Voxtral 3.1 delay/flush baseline. Define the minimum fraction of all reference words that are durably correct by a 1.2 s example target and maximum final WER before starting. Log missing interim events, p95 latency including finalization, revisions, critical-word accuracy and invoiced seconds. Compare with and without diarization only on eligible accounts.",
+    "gap": "No independent matched French partial-caption latency, WER, diarization accuracy or realized cost result is cited. Automatic detection behavior is unknown; the seven-language rule is a documented explicit-hint constraint, not evidence of all possible runtime settings."
+  },
+  "id": "streaming-asr-language-gates",
+  "topic": "Audio & video",
+  "title": "Language coverage is not live-caption coverage",
+  "need": "A meeting assistant needs readable text as people speak, not merely an eventual transcript. Automatic speech recognition (ASR) sends partial hypotheses that may be revised and final text at utterance boundaries. A language listed as recognized does not guarantee that partial hypotheses are available for that language.",
+  "baseline": "Keep Voxtral Mini Transcribe Realtime 3.1 or an already validated streaming recognizer as the control for French live captions. Test Qwen Audio 4 streaming separately in each language and deployment region. A final-only recognizer may still be useful for notes after each sentence, where stable partial text is not required.",
+  "limits": "Alibaba's December 30 release lists broad multilingual ASR, but the Python SDK for qwen-audio-4-asr-streaming limits explicitly requested intermediate results to seven languages: Chinese, English, Indonesian, Japanese, Korean, Portuguese and Spanish. An explicit French hint yields final results only. Automatic detection and mixed French/English sessions are untested here. Real-time diarization is invitation-only; final sentences may omit the speaker ID and refinement cannot be enabled simultaneously. The documented Singapore and Beijing endpoints offer v4 streaming; Frankfurt lists v3.0 streaming, not v4. List pricing is not a quality or latency benchmark. No matching audio replay or API account test was performed.",
+  "test": "Replay identical non-private audio at original speed across French-only, English-only, Portuguese-only and code-switched clips. On Qwen test explicit hints and automatic detection separately; on Voxtral test the existing delay/flush policy. Capture partial, final and revision events, p50/p95 time to durable correct words, fraction of all reference words correct within the product deadline, final WER, names/numbers and finalization delay. Track missing partials as misses rather than discarding them. Compare billable duration and total cost per accepted caption-hour. Only test speaker attribution if enabled on the account; record missing labels and diarization error separately.",
+  "verdict": "Test",
+  "evidence": "Official documentation",
+  "updated": "2027-01-01",
+  "sources": [
+    {
+      "title": "Alibaba Cloud Model Studio release history, 30 December 2026",
+      "url": "https://docs.modelstudio.console.alibabacloud.com/en/model-studio/newly-released-models"
+    },
+    {
+      "title": "Alibaba Cloud speech recognition model overview",
+      "url": "https://docs.modelstudio.console.alibabacloud.com/en/model-studio/asr-model"
+    },
+    {
+      "title": "Qwen streaming Python SDK: language hints and result modes",
+      "url": "https://www.alibabacloud.com/help/en/model-studio/qwen-audio-asr-streaming-websocket-sdk-python"
+    },
+    {
+      "title": "Qwen real-time speech recognition: regions and speaker attribution",
+      "url": "https://help.aliyun.com/en/model-studio/real-time-speech-recognition-user-guide"
+    },
+    {
+      "title": "Alibaba Model Studio streaming ASR prices",
+      "url": "https://www.alibabacloud.com/help/en/model-studio/model-pricing/"
+    },
+    {
+      "title": "Mistral Voxtral 3.1 public preview, 21 December 2026",
+      "url": "https://docs.mistral.ai/resources/release-notes/2026-12-21-voxtral-3-1-audio-family"
+    },
+    {
+      "title": "Mistral audio pricing",
+      "url": "https://docs.mistral.ai/inference/pricing?currency=usd"
+    },
+    {
+      "title": "Mistral Voxtral Mini Transcribe Realtime 3.1",
+      "url": "https://docs.mistral.ai/models/voxtral-mini-transcribe-realtime-3-1"
+    }
+  ]
+}
