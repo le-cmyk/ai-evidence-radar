@@ -8,3 +8,6 @@ Treat memory capacity and actual latency as separate objectives. KV-Kashin warra
 
 ## 2027-01-01 — MCP trust boundaries
 Prefer supported patched versions, migrated persistent OAuth credentials, independently enforced session ownership, and capability allowlists. Do not treat CodeMode performance or a successful patch as proof of complete isolation. No independent deployment test. [Published record](https://ai-evidence-radar.louis-dupand.chatgpt.site/topic/mcp-trust-boundaries).
+
+## 2027-01-01 — Streaming ASR language and region gates
+Keep the validated French streaming recognizer as the control. The Qwen Audio 4 streaming SDK's explicitly selected French path returns final text only; auto-detection is untested. Speaker attribution is gated, and Frankfurt has no listed v4 streaming endpoint. Evaluate actual caption acceptance, not language counts or nominal rates. [Published record](https://ai-evidence-radar.louis-dupand.chatgpt.site/topic/streaming-asr-language-gates).
