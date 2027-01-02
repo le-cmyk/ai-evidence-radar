@@ -1,0 +1,252 @@
+{
+  "quiz": [
+    {
+      "prompt": "A process crashes but its checkpoint weights survive. Does this prove that the previous prompt KV survives?",
+      "answer": "No. The engine may rebuild KV while reusing weights.",
+      "why": "Weight storage and computed input history are different resources.",
+      "distractor": "Yes, the two caches store identical state.",
+      "correction": "Test recovery and replay separately.",
+      "source": "https://github.com/xorbitsai/inference/pull/6833"
+    },
+    {
+      "prompt": "A compatible replacement reports 272 cached tokens of a 281-token replay. Is that a measured 97% latency reduction?",
+      "answer": "No. It is approximately 97% token reuse, not a timing result.",
+      "why": "Transfer, queue and remaining computation still contribute.",
+      "distractor": "Yes, latency decreases by exactly the cached fraction.",
+      "correction": "Measure TTFT through the switch.",
+      "source": "https://github.com/xorbitsai/inference/pull/6641"
+    },
+    {
+      "prompt": "Native Xavier cannot reserve the donor inventory within its CPU budget. What should the tested handoff do?",
+      "answer": "Refuse retirement and retain the serving replica.",
+      "why": "The refusal behavior protects availability.",
+      "distractor": "Retire first and hope the cache fits later.",
+      "correction": "Count the extra replica time and storage budget in the evaluation.",
+      "source": "https://github.com/xorbitsai/inference/pull/6875"
+    },
+    {
+      "prompt": "Two tenants send the same prompt but distinct isolation salts. Should a hit from the other tenant be reused?",
+      "answer": "No. Treat this as an isolation negative control.",
+      "why": "The cache namespace incorporates isolation.",
+      "distractor": "Yes, matching text is sufficient.",
+      "correction": "Require zero cross-salt hits.",
+      "source": "https://inference.readthedocs.io/en/stable/user_guide/vllm_enhancement.html"
+    },
+    {
+      "prompt": "When does a normal sticky router win?",
+      "answer": "When repeated requests stay on a healthy warm worker and transfers add overhead.",
+      "why": "The simpler baseline avoids transfer and shared storage cost.",
+      "distractor": "Always use cross-replica sharing, even with no repeated misses.",
+      "correction": "Compare the alternatives with the same trace.",
+      "source": "https://docs.vllm.ai/en/stable/features/automatic_prefix_caching/"
+    },
+    {
+      "prompt": "Does a successful in-place reload on Qwen3-0.6B imply arbitrary model upgrades are safe?",
+      "answer": "No. Check the checkpoint, engine and memory-layout compatibility.",
+      "why": "The demonstrated handoff is configuration-specific.",
+      "distractor": "Yes, every release can share any prefix.",
+      "correction": "Start cold on incompatible changes.",
+      "source": "https://github.com/xorbitsai/inference/pull/6641"
+    }
+  ],
+  "research": {
+    "headline": "Lifecycle-aware caching is an operations problem, not just a cache hit-rate problem",
+    "task": "Keep long conversations responsive when a serving worker changes, without using stale or another tenant's state.",
+    "reviewed": "2027-01-02",
+    "summary": "A planned reload can carry over matching attention history; a crash can preserve weights yet lose it. The two recovery mechanisms should be evaluated independently.",
+    "baseline": "Local prefix reuse and affinity with cold restart on version changes.",
+    "challenger": "Deployment-level prefix export and compatible GPU KV allocation handoff in Xinference 5.2.0.",
+    "sections": [
+      {
+        "heading": "Three distinct types of retention",
+        "body": "Separate shared prefix storage, GPU-state transfer on a compatible planned replacement, and cached checkpoint weights after a crash. Only the first two directly avoid repeated prompt computation. Do not use cache survival as a promise that an interrupted response can resume.",
+        "sources": [
+          {
+            "title": "Xinference 5.2.0 release",
+            "url": "https://github.com/xorbitsai/inference/releases/tag/v5.2.0",
+            "type": "Issuer announcement",
+            "edition": "5.2.0; 30 Dec notes / 31 Dec release",
+            "observed": "2027-01-02"
+          },
+          {
+            "title": "Weight retention after ModelActor crash",
+            "url": "https://github.com/xorbitsai/inference/pull/6833",
+            "type": "Documentation",
+            "edition": "merged PR #6833",
+            "observed": "2027-01-02"
+          }
+        ]
+      },
+      {
+        "heading": "Capacity and identity during scale-in",
+        "body": "PR #6875 tests a native Xavier CPU pool with a vLLM 0.34.x full-attention deployment. Default shared allocation is 512 MiB plus staging per replica. If the donor inventory cannot fit, retirement is refused. Treat token identity, checkpoint, tokenizer, KV geometry and isolation salt as part of compatibility; sharing a prompt string is insufficient.",
+        "sources": [
+          {
+            "title": "Native Xavier scale-in and scale-out validation",
+            "url": "https://github.com/xorbitsai/inference/pull/6875",
+            "type": "Documentation",
+            "edition": "merged 27 Dec, validation",
+            "observed": "2027-01-02"
+          },
+          {
+            "title": "Xavier cache identity and eligibility",
+            "url": "https://inference.readthedocs.io/en/stable/user_guide/vllm_enhancement.html",
+            "type": "Documentation",
+            "edition": "stable docs, observed Jan 2",
+            "observed": "2027-01-02"
+          }
+        ]
+      },
+      {
+        "heading": "Planned reload versus crash",
+        "body": "The vLLM PR #6641 validation uses FP16 Qwen3-0.6B, vLLM 0.34.0, eager execution and fixed TP=2 on two RTX 3090 Ti cards. Its tested reloads change Python environment and batch limit, not model weights. Admission can pause. The SGLang PR #6861 separately verifies compatible SGLang 0.5.23 full-attention handoffs. These fixtures do not establish arbitrary new engine/version compatibility.",
+        "sources": [
+          {
+            "title": "vLLM GPU KV reload handoff validation",
+            "url": "https://github.com/xorbitsai/inference/pull/6641",
+            "type": "Documentation",
+            "edition": "PR #6641, compatibility and validation",
+            "observed": "2027-01-02"
+          },
+          {
+            "title": "SGLang GPU KV handoff validation",
+            "url": "https://github.com/xorbitsai/inference/pull/6861",
+            "type": "Documentation",
+            "edition": "PR #6861, validation",
+            "observed": "2027-01-02"
+          }
+        ]
+      },
+      {
+        "heading": "Worked decision",
+        "body": "Imagine a fleet serving repeated 32k-token conversations. A sticky router is inexpensive while an assigned worker remains alive. When scaling in, export might avoid a later long prefill, but copying and pinning pages can consume host RAM and delay retirement. A simple break-even model is avoided prefill time minus transfer, verification and queue overhead per affected request; measure those terms rather than treating the cached-token ratio as a latency reduction.",
+        "sources": [
+          {
+            "title": "Native Xavier scale-in and scale-out validation",
+            "url": "https://github.com/xorbitsai/inference/pull/6875",
+            "type": "Documentation",
+            "edition": "PR #6875",
+            "observed": "2027-01-02"
+          },
+          {
+            "title": "vLLM automatic prefix caching",
+            "url": "https://docs.vllm.ai/en/stable/features/automatic_prefix_caching/",
+            "type": "Documentation",
+            "edition": "stable documentation",
+            "observed": "2027-01-02"
+          }
+        ]
+      },
+      {
+        "heading": "Failure-oriented evaluation",
+        "body": "Run cold and warm controls at the same load; include a fresh salt, a changed checkpoint, a too-small storage budget and an abrupt crash. Record failed handoffs separately from successful ones. If the old worker remains online, count its cost; if a stream fails, count failed work. Verify real traffic on multiple hosts before adopting the design.",
+        "sources": [
+          {
+            "title": "Native Xavier scale-in and scale-out validation",
+            "url": "https://github.com/xorbitsai/inference/pull/6875",
+            "type": "Documentation",
+            "edition": "PR #6875",
+            "observed": "2027-01-02"
+          },
+          {
+            "title": "vLLM GPU KV reload handoff validation",
+            "url": "https://github.com/xorbitsai/inference/pull/6641",
+            "type": "Documentation",
+            "edition": "PR #6641",
+            "observed": "2027-01-02"
+          },
+          {
+            "title": "Weight retention after ModelActor crash",
+            "url": "https://github.com/xorbitsai/inference/pull/6833",
+            "type": "Documentation",
+            "edition": "PR #6833",
+            "observed": "2027-01-02"
+          }
+        ]
+      }
+    ],
+    "measurements": [
+      {
+        "setting": "Project PR #6641; Qwen3-0.6B FP16, vLLM 0.34.0, TP=2, two RTX 3090 Ti, 256 MiB KV per GPU; both retain weights.",
+        "metric": "First replay after either planned reload: cached tokens",
+        "baseline": "0 / 281",
+        "challenger": "272 / 281",
+        "source": {
+          "title": "vLLM GPU KV reload handoff validation",
+          "url": "https://github.com/xorbitsai/inference/pull/6641",
+          "type": "Documentation",
+          "edition": "Validation table",
+          "observed": "2027-01-02"
+        }
+      },
+      {
+        "setting": "Project PR #6875, Qwen3-0.6B, single Linux host, two RTX 3090 Ti; TP=2 tests; capacity changed, not a matched latency test.",
+        "metric": "Native Xavier scale-in capacity refusal",
+        "baseline": "128 MiB shared pool: refused, donor stayed ready",
+        "challenger": "Default 512 MiB pool: 127/127 reusable blocks backfilled",
+        "source": {
+          "title": "Native Xavier scale-in and scale-out validation",
+          "url": "https://github.com/xorbitsai/inference/pull/6875",
+          "type": "Documentation",
+          "edition": "Validation",
+          "observed": "2027-01-02"
+        }
+      },
+      {
+        "setting": "Project PR #6861; Qwen3-0.6B, two RTX 3090 Ti, TP=2 page size 1 or PP=2 page size 64 with Xavier HiCache. Isolation check, not a latency comparison.",
+        "metric": "SGLang cached tokens after handoff",
+        "baseline": "Fresh tenant: 0/641",
+        "challenger": "Matching warm prefix: 640/641",
+        "source": {
+          "title": "SGLang GPU KV handoff validation",
+          "url": "https://github.com/xorbitsai/inference/pull/6861",
+          "type": "Documentation",
+          "edition": "Validation table",
+          "observed": "2027-01-02"
+        }
+      }
+    ],
+    "test": "Run a fixed trace across all lifecycle events and independently gate correctness, isolation, availability and cost. Repeat on the exact released build, including forced refusal and rollback.",
+    "gap": "No independent fleet-level comparison of lifetime cache cost, tail latency, availability or cross-host failure behavior."
+  },
+  "id": "kv-cache-lifecycle",
+  "topic": "Inference",
+  "title": "Can warm KV caches survive a serving upgrade?",
+  "need": "A serving fleet may recompute expensive prompt prefixes after workers are replaced, scaled down or upgraded. KV state is the computed attention history; it is not model weights or conversation storage. The decision is whether preserving that history across lifecycle events improves service reliability enough to justify shared storage and handoff complexity.",
+  "baseline": "First compare ordinary prefix caching plus session affinity, with controlled cold reloads. Use shared CPU cache export when autoscaling causes repeated misses; consider GPU pool handoff separately when compatible planned reloads dominate. Incompatible checkpoints should start cold. Preserve weights alone when loading them is the dominant recovery cost.",
+  "limits": "Xinference 5.2.0 announces eligible prefix export for vLLM, SGLang and TensorRT-LLM, and compatible in-place GPU KV reuse for vLLM and SGLang. Project-reported examples below are configuration-specific, not independently reproduced. A process crash with retained weights still requires rebuilding KV; this is not a zero-downtime or exactly-once request guarantee. Cross-host production latency and aggregate cost remain unmeasured.",
+  "test": "Compare cold reload, sticky routing, shared prefix export and compatible GPU handoff on identical arrival traces, checkpoint, hardware, precision and memory budget. Separate scale-out, planned scale-in, compatible restart, incompatible weight change and crash. Measure first-request cached tokens, p95 TTFT across the switch, queue errors, dropped streams, GPU/host bytes, transfer time and completed requests per GPU-hour. Verify same-seed output and zero cross-tenant hits on separate salts; reject a gain that breaches isolation or latency targets.",
+  "verdict": "Test",
+  "evidence": "Official documentation",
+  "updated": "2027-01-02",
+  "sources": [
+    {
+      "title": "Xinference 5.2.0 release",
+      "url": "https://github.com/xorbitsai/inference/releases/tag/v5.2.0"
+    },
+    {
+      "title": "Native Xavier scale-in and scale-out validation",
+      "url": "https://github.com/xorbitsai/inference/pull/6875"
+    },
+    {
+      "title": "vLLM GPU KV reload handoff validation",
+      "url": "https://github.com/xorbitsai/inference/pull/6641"
+    },
+    {
+      "title": "SGLang GPU KV handoff validation",
+      "url": "https://github.com/xorbitsai/inference/pull/6861"
+    },
+    {
+      "title": "Weight retention after ModelActor crash",
+      "url": "https://github.com/xorbitsai/inference/pull/6833"
+    },
+    {
+      "title": "Xavier cache identity and eligibility",
+      "url": "https://inference.readthedocs.io/en/stable/user_guide/vllm_enhancement.html"
+    },
+    {
+      "title": "vLLM automatic prefix caching",
+      "url": "https://docs.vllm.ai/en/stable/features/automatic_prefix_caching/"
+    }
+  ]
+}
