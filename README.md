@@ -3,7 +3,7 @@
 A source-linked AI research and learning field guide. [Visit the live website](https://ai-evidence-radar.louis-dupand.chatgpt.site).
 
 - `website/`: versioned current website source, quiz bank, audio, UI and build scripts (101 original files; original production hosting binding excluded).
-- `research/catalog.json`: 20 public dossiers.
+- `research/catalog.json`: 21 public dossiers.
 - `research/snapshots/`: complete public records, including authored research/quiz extensions where available.
 - `research/runs/`: dated source review and publication logs.
 - `research/decisions.md`: editorial decisions.
